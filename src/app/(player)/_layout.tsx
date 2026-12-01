@@ -1,21 +1,21 @@
 import { Text } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
 
-import { HeaderAvatar, testHeaderStyle, testHeaderTintColor, withName } from "@/components/header-avatar";
-import { useAuth } from "@/hooks/use-auth";
+import { HeaderAvatar, HeaderLogo, headerStyle, headerTintColor } from "@/components/header-avatar";
+import { Club } from "@/constants/club";
 import { RoleGuard } from "@/components/role-guard";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export default function PlayerLayout() {
-  const { profile } = useAuth();
-
   return (
     <RoleGuard role="player">
       <Tabs
         screenOptions={{
-          headerTitle: withName("Joueur", profile?.full_name),
-          headerStyle: testHeaderStyle,
-          headerTintColor: testHeaderTintColor,
+          headerTitle: () => <HeaderLogo />,
+          headerTitleAlign: "center",
+          headerStyle,
+          headerTintColor,
+          tabBarActiveTintColor: Club.red,
           headerLeft: () => <HeaderAvatar profileHref="/(player)/profile" />,
           headerLeftContainerStyle: { paddingLeft: 16 },
           headerRight: () => <SignOutButton />,

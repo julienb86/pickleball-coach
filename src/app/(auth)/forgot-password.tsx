@@ -4,9 +4,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput }
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { isNewPasswordReady, NewPasswordFields } from "@/components/new-password-fields";
+import { ClubLogo } from "@/components/club-logo";
 import { TestDatabaseBadge } from "@/components/test-database-badge";
 import { supabase } from "@/lib/supabase";
 import { authErrorMessage, isValidEmail, normalizeEmail } from "@/lib/validation";
+import { Club } from "@/constants/club";
 
 /**
  * Reset by email needs an email provider (custom SMTP in Supabase), which is
@@ -90,6 +92,7 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <ClubLogo height={80} style={styles.logo} />
         <TestDatabaseBadge />
         <Text style={styles.title}>Mot de passe oublié</Text>
 
@@ -166,12 +169,13 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   container: { flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 },
+  logo: { alignSelf: "center" },
   title: { fontSize: 28, fontWeight: "700", marginBottom: 4 },
   muted: { color: "#555" },
   input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12, fontSize: 16 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, padding: 14, alignItems: "center", marginTop: 8 },
+  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center", marginTop: 8 },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   error: { color: "#c0392b" },
   link: { marginTop: 8, alignSelf: "center" },
-  linkText: { color: "#1a73e8", fontWeight: "600" },
+  linkText: { color: Club.red, fontWeight: "600" },
 });

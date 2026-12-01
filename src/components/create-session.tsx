@@ -8,6 +8,7 @@ import { formatSessionLabel, slotsOn, toISODate, upcomingSessionDates } from "@/
 import type { LibraryExercise } from "@/lib/queries/exercises";
 import { useCreateSessionWithExercises } from "@/lib/queries/program";
 import { personName, sessionFor, useCalendar, type SlotRef } from "@/lib/queries/sessions";
+import { Club } from "@/constants/club";
 
 /** How many upcoming session days (Mondays and Wednesdays) the coach can choose from. */
 const DAYS_SHOWN = 8;
@@ -145,7 +146,7 @@ function DatePicker({
 
 const styles = StyleSheet.create({
   container: { gap: 8, marginBottom: 24 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, padding: 14, alignItems: "center" },
+  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   success: { color: "#1e8e3e" },
   screen: { flex: 1, backgroundColor: "#fff" },
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "#e2e5eb",
   },
   headerTitle: { fontSize: 18, fontWeight: "700" },
-  link: { color: "#1a73e8", fontWeight: "600", fontSize: 16 },
+  link: { color: Club.red, fontWeight: "600", fontSize: 16 },
   content: { padding: 16, gap: 8 },
   muted: { color: "#666" },
   mine: { color: "#1e8e3e" },

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -11,7 +11,6 @@ import {
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { AdminCoachPicker } from "@/components/admin-coach-picker";
 import { Avatar } from "@/components/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -27,6 +26,7 @@ import {
 import { formatSessionLabel, formatShortDate, toISODate } from "@/lib/dates";
 import { PROGRAM_TITLES_KEY, useProgramTitles } from "@/lib/queries/program";
 import { personName, useCalendar, useClaimSession, type CalendarData } from "@/lib/queries/sessions";
+import { Club } from "@/constants/club";
 
 export function CoachDashboard() {
   const { profile } = useAuth();
@@ -53,6 +53,9 @@ export function CoachDashboard() {
     );
   }
 
+  const openCount = openSlots(data, today).length;
+  const myId = profile?.id;
+
   return (
     <ScrollView
       contentContainerStyle={styles.container}
@@ -65,12 +68,28 @@ export function CoachDashboard() {
           }}
         />
       }>
-      <KeyFigures data={data} today={today} myId={profile?.id} />
-      <OpenSlots data={data} today={today} />
-      <UpcomingSessions data={data} today={today} myId={profile?.id} />
-      <RecentSessions data={data} today={today} myId={profile?.id} />
-      <RegularPlayers data={data} today={today} />
-      <PlayersToContact data={data} today={today} />
+      <UpcomingSessions data={data} today={today} myId={myId} />
+
+      {/* Everything else stays one tap away, folded, to keep the screen light. */}
+      <View style={styles.foldList}>
+        <Collapsible
+          title="Créneaux à pourvoir"
+          badge={openCount > 0 ? String(openCount) : undefined}>
+          <OpenSlots data={data} today={today} />
+        </Collapsible>
+        <Collapsible title="Séances réalisées">
+          <RecentSessions data={data} today={today} myId={myId} />
+        </Collapsible>
+        <Collapsible title="Chiffres du mois">
+          <KeyFigures data={data} today={today} myId={myId} />
+        </Collapsible>
+        <Collapsible title="Joueurs réguliers">
+          <RegularPlayers data={data} today={today} />
+        </Collapsible>
+        <Collapsible title="À relancer" last>
+          <PlayersToContact data={data} today={today} />
+        </Collapsible>
+      </View>
     </ScrollView>
   );
 }
@@ -81,11 +100,36 @@ function openCalendarOn(date: string) {
   router.push({ pathname: "/(coach)/calendar", params: { date } });
 }
 
-function Section({ title, children, style }: { title: string; children: ReactNode; style?: object }) {
+/** A folded row; its content is mounted (and its data loaded) only once opened. */
+function Collapsible({
+  title,
+  badge,
+  last = false,
+  children,
+}: {
+  title: string;
+  badge?: string;
+  last?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <View style={[styles.card, style]}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      {children}
+    <View style={[styles.fold, !last && styles.foldDivider]}>
+      <Pressable
+        style={styles.foldHeader}
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}>
+        <Text style={styles.foldTitle}>{title}</Text>
+        {badge && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+        )}
+        <Text style={styles.chevron}>{open ? "⌄" : "›"}</Text>
+      </Pressable>
+      {open && <View style={styles.foldBody}>{children}</View>}
     </View>
   );
 }
@@ -114,62 +158,57 @@ function KeyFigures({ data, today, myId }: SectionProps & { myId: string | undef
   );
 }
 
+/** Choosing another coach (administrator) is done from the calendar. */
 function OpenSlots({ data, today }: SectionProps) {
   const claim = useClaimSession();
   const slots = openSlots(data, today);
 
   if (slots.length === 0) {
-    return (
-      <Section title="Créneaux à pourvoir">
-        <Text style={styles.muted}>Tous les créneaux des 4 prochaines semaines ont un coach ✅</Text>
-      </Section>
-    );
+    return <Text style={styles.muted}>Tous les créneaux des 4 prochaines semaines ont un coach ✅</Text>;
   }
 
   return (
-    <Section title={`Créneaux à pourvoir (${slots.length})`} style={styles.alertCard}>
+    <>
       <Text style={styles.muted}>Sans coach dans les 4 prochaines semaines</Text>
       {slots.map(({ date, slot }) => {
         const pending =
           claim.isPending && claim.variables?.date === date && claim.variables?.slot === slot.key;
         return (
-          <View key={`${date}-${slot.key}`} style={styles.openItem}>
-            <View style={styles.openRow}>
-              <Pressable style={styles.openLabel} onPress={() => openCalendarOn(date)}>
-                <Text style={styles.listItem}>{formatSessionLabel(date, slot.key)}</Text>
-              </Pressable>
-              <Pressable
-                style={styles.claimButton}
-                disabled={claim.isPending}
-                onPress={() => claim.mutate({ date, slot: slot.key })}>
-                {pending ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Me positionner</Text>
-                )}
-              </Pressable>
-            </View>
-            <AdminCoachPicker data={data} date={date} slot={slot.key} />
+          <View key={`${date}-${slot.key}`} style={styles.openRow}>
+            <Pressable style={styles.openLabel} onPress={() => openCalendarOn(date)}>
+              <Text style={styles.listItem}>{formatSessionLabel(date, slot.key)}</Text>
+            </Pressable>
+            <Pressable
+              style={styles.claimButton}
+              disabled={claim.isPending}
+              onPress={() => claim.mutate({ date, slot: slot.key })}>
+              {pending ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.primaryButtonText}>Me positionner</Text>
+              )}
+            </Pressable>
           </View>
         );
       })}
       {claim.error && <Text style={styles.error}>{claim.error.message}</Text>}
-    </Section>
+    </>
   );
 }
 
 function UpcomingSessions({ data, today, myId }: SectionProps & { myId: string | undefined }) {
-  const slots = upcomingSlots(data, today, 5);
+  const slots = upcomingSlots(data, today, 3);
 
   return (
-    <Section title="Prochaines séances">
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Prochaines séances</Text>
       {slots.map((item) => (
         <UpcomingRow key={`${item.date}-${item.slot.key}`} item={item} myId={myId} />
       ))}
       <Pressable style={styles.linkButton} onPress={() => router.push("/(coach)/calendar")}>
         <Text style={styles.linkText}>Voir le calendrier ›</Text>
       </Pressable>
-    </Section>
+    </View>
   );
 }
 
@@ -204,7 +243,7 @@ function RecentSessions({ data, today, myId }: SectionProps & { myId: string | u
   const titles = useProgramTitles(sessions.map((s) => s.session.id));
 
   return (
-    <Section title="Séances réalisées">
+    <>
       {sessions.length === 0 && <Text style={styles.muted}>Aucune séance passée pour l’instant.</Text>}
       {titles.isError && <Text style={styles.error}>{titles.error.message}</Text>}
       {sessions.map((item) => (
@@ -220,7 +259,7 @@ function RecentSessions({ data, today, myId }: SectionProps & { myId: string | u
       {sessions.length > 0 && (
         <Text style={styles.muted}>Touchez une séance pour voir le détail des exercices.</Text>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -264,7 +303,7 @@ function RegularPlayers({ data, today }: SectionProps) {
   const players = regularPlayers(data, today);
 
   return (
-    <Section title="Joueurs les plus réguliers">
+    <>
       {players.length === 0 && <Text style={styles.muted}>Aucune présence enregistrée.</Text>}
       {players.map(({ player, count, lastDate }, index) => (
         <View key={player.id} style={styles.row}>
@@ -278,7 +317,7 @@ function RegularPlayers({ data, today }: SectionProps) {
           </View>
         </View>
       ))}
-    </Section>
+    </>
   );
 }
 
@@ -286,7 +325,7 @@ function PlayersToContact({ data, today }: SectionProps) {
   const { lapsed, never } = inactivePlayers(data, today);
 
   return (
-    <Section title="À relancer">
+    <>
       <Text style={styles.muted}>Pas venus depuis plus de 3 semaines</Text>
       {lapsed.length === 0 && <Text style={styles.listItem}>Personne, bravo 👏</Text>}
       {lapsed.map(({ player, daysAgo, lastDate }) => (
@@ -305,36 +344,50 @@ function PlayersToContact({ data, today }: SectionProps) {
           Jamais venus : {never.map(personName).join(", ")}
         </Text>
       )}
-    </Section>
+    </>
   );
 }
 
-const BLUE = "#1a73e8";
 const GREEN = "#1e8e5a";
 const ORANGE = "#d97a00";
+const BORDER = "#e2e5eb";
 
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   container: { padding: 16, gap: 16 },
+  card: { borderWidth: 1, borderColor: BORDER, borderRadius: 12, padding: 14, gap: 10 },
+  cardTitle: { fontSize: 18, fontWeight: "700" },
+  foldList: { borderWidth: 1, borderColor: BORDER, borderRadius: 12, paddingHorizontal: 14 },
+  fold: { paddingVertical: 2 },
+  foldDivider: { borderBottomWidth: 1, borderBottomColor: BORDER },
+  foldHeader: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 },
+  foldTitle: { flex: 1, fontSize: 16, fontWeight: "600" },
+  foldBody: { gap: 10, paddingBottom: 14 },
+  badge: {
+    minWidth: 24,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 7,
+    backgroundColor: ORANGE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: "#fff", fontWeight: "700", fontSize: 13 },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tile: {
     flexBasis: "47%",
     flexGrow: 1,
     borderWidth: 1,
-    borderColor: "#e2e5eb",
+    borderColor: BORDER,
     borderRadius: 12,
     padding: 14,
     gap: 4,
   },
-  tileValue: { fontSize: 28, fontWeight: "700", color: BLUE },
+  tileValue: { fontSize: 28, fontWeight: "700", color: Club.red },
   tileLabel: { fontSize: 13, color: "#556" },
-  card: { borderWidth: 1, borderColor: "#e2e5eb", borderRadius: 12, padding: 14, gap: 10 },
-  alertCard: { borderColor: ORANGE, borderWidth: 2 },
-  cardTitle: { fontSize: 18, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
   rowText: { flex: 1 },
   rank: { width: 18, textAlign: "center", fontWeight: "700", color: "#667" },
-  openItem: { gap: 2 },
   openRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   openLabel: { flex: 1, minHeight: 48, justifyContent: "center" },
   claimButton: {
@@ -349,14 +402,14 @@ const styles = StyleSheet.create({
   unknownCoachDot: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#dfe3ea" },
   noCoach: { color: ORANGE, fontWeight: "600" },
   mine: { color: GREEN, fontWeight: "600" },
-  chevron: { fontSize: 24, color: "#b5bac4" },
+  chevron: { fontSize: 24, color: "#b5bac4", width: 18, textAlign: "center" },
   listItem: { fontSize: 16 },
   muted: { color: "#667" },
   exercises: { color: "#333", marginTop: 2 },
   never: { marginTop: 4 },
   linkButton: { minHeight: 44, justifyContent: "center", alignItems: "flex-end" },
-  linkText: { color: BLUE, fontSize: 16, fontWeight: "600" },
-  primaryButton: { backgroundColor: BLUE, borderRadius: 8, padding: 14, alignItems: "center" },
+  linkText: { color: Club.red, fontSize: 16, fontWeight: "600" },
+  primaryButton: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
   primaryButtonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   error: { color: "#c0392b" },
 });

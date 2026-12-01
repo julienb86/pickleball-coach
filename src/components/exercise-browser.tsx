@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import { LEVELS, PRINCIPLES, type LevelKey, type PrincipleKey } from "@/lib/exercise-library";
 import { useLibrary, type LibraryExercise } from "@/lib/queries/exercises";
+import { Club } from "@/constants/club";
 
 export type Shelf = { principle: PrincipleKey; level: LevelKey; label: string };
 
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  choiceSelected: { backgroundColor: "#1a73e8", borderColor: "#1a73e8" },
+  choiceSelected: { backgroundColor: Club.red, borderColor: Club.red },
   choiceText: { color: "#333", textAlign: "center" },
   choiceTextSelected: { color: "#fff", fontWeight: "600", textAlign: "center" },
 });

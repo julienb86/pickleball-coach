@@ -10,6 +10,7 @@ import {
   type CalendarData,
   type Person,
 } from "@/lib/queries/sessions";
+import { Club } from "@/constants/club";
 
 /**
  * Administrator only (renders nothing for anyone else): chooses the coach of
@@ -127,14 +128,13 @@ export function AdminCoachPicker({ data, date, slot }: { data: CalendarData; dat
   );
 }
 
-const BLUE = "#1a73e8";
 const GREEN = "#1e8e5a";
 const RED = "#c0392b";
 
 const styles = StyleSheet.create({
   toggle: { minHeight: 44, justifyContent: "center" },
-  toggleText: { color: BLUE, fontSize: 15, fontWeight: "600" },
-  panel: { gap: 8, padding: 12, borderRadius: 10, backgroundColor: "#f3f6fb" },
+  toggleText: { color: Club.red, fontSize: 15, fontWeight: "600" },
+  panel: { gap: 8, padding: 12, borderRadius: 10, backgroundColor: Club.redLight },
   title: { fontSize: 15, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
   chip: {
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   confirmButtons: { flexDirection: "row", gap: 8 },
   primaryButton: {
     flex: 1,
-    backgroundColor: BLUE,
+    backgroundColor: Club.red,
     borderRadius: 8,
     minHeight: 44,
     alignItems: "center",
@@ -168,14 +168,14 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: "#fff", fontSize: 15, fontWeight: "600" },
   secondaryButton: {
     flex: 1,
-    borderColor: BLUE,
+    borderColor: Club.red,
     borderWidth: 1,
     borderRadius: 8,
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  secondaryButtonText: { color: BLUE, fontSize: 15, fontWeight: "600" },
+  secondaryButtonText: { color: Club.red, fontSize: 15, fontWeight: "600" },
   close: { minHeight: 40, justifyContent: "center", alignItems: "flex-end" },
   error: { color: RED },
 });

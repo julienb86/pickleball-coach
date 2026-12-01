@@ -37,6 +37,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ProgramReadOnly, SessionProgram } from "@/components/session-program";
 import { Avatar } from "@/components/avatar";
 import { AdminCoachPicker } from "@/components/admin-coach-picker";
+import { Club } from "@/constants/club";
 
 const WEEKDAY_HEADERS = ["L", "M", "M", "J", "V", "S", "D"];
 
@@ -388,7 +389,6 @@ function PreviousParticipants({ data, today }: { data: CalendarData; today: stri
   );
 }
 
-const BLUE = "#1a73e8";
 const GREEN = "#1e8e5a";
 const ORANGE = "#d97a00";
 
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   monthHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   monthTitle: { fontSize: 20, fontWeight: "700" },
   monthArrow: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  monthArrowText: { fontSize: 30, color: BLUE },
+  monthArrowText: { fontSize: 30, color: Club.red },
   week: { flexDirection: "row" },
   weekdayHeader: { flex: 1, textAlign: "center", color: "#667", fontWeight: "600", paddingVertical: 4 },
   day: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", margin: 1 },
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
   detailTitle: { fontSize: 20, fontWeight: "700" },
   slot: { gap: 10 },
   slotCard: { borderWidth: 1, borderColor: "#e2e5eb", borderRadius: 12, padding: 12 },
-  slotTitle: { fontSize: 18, fontWeight: "700", color: BLUE },
+  slotTitle: { fontSize: 18, fontWeight: "700", color: Club.red },
   coachLine: { fontSize: 16 },
   personRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   section: { marginTop: 8, gap: 6 },
@@ -442,9 +442,9 @@ const styles = StyleSheet.create({
   chipPresent: { backgroundColor: GREEN, borderColor: GREEN },
   chipText: { fontSize: 16, color: "#333" },
   chipTextPresent: { fontSize: 16, color: "#fff", fontWeight: "600" },
-  primaryButton: { backgroundColor: BLUE, borderRadius: 8, padding: 14, alignItems: "center" },
+  primaryButton: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
   primaryButtonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  secondaryButton: { borderColor: BLUE, borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
-  secondaryButtonText: { color: BLUE, fontSize: 16, fontWeight: "600" },
+  secondaryButton: { borderColor: Club.red, borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
+  secondaryButtonText: { color: Club.red, fontSize: 16, fontWeight: "600" },
   error: { color: "#c0392b" },
 });

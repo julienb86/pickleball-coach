@@ -14,6 +14,7 @@ import {
   usePromoteToCoach,
 } from "@/lib/queries/accounts";
 import { personName } from "@/lib/queries/sessions";
+import { Club } from "@/constants/club";
 
 export default function AccountsScreen() {
   const myId = useAuth().session?.user.id;
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    backgroundColor: "#1a73e8",
+    backgroundColor: Club.red,
     borderRadius: 8,
     padding: 14,
     alignItems: "center",
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   error: { color: "#c0392b" },
   warning: { color: "#b35c00" },
-  link: { color: "#1a73e8", fontWeight: "600" },
+  link: { color: Club.red, fontWeight: "600" },
   demoteButton: { backgroundColor: "#d97a00", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
   success: { color: "#1e8e3e" },
   // Stacked (name, then actions, then panel) so nothing gets squeezed on a phone screen.

@@ -4,6 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { formatSessionLabel, slotsOn, toISODate } from "@/lib/dates";
 import { personName, useCalendar, type CalendarSession } from "@/lib/queries/sessions";
+import { Club } from "@/constants/club";
 
 /** How many upcoming sessions are shown under each coach. */
 const NEXT_SHOWN = 3;
@@ -113,6 +114,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: "700" },
   label: { color: "#667", fontSize: 13, marginTop: 2 },
   session: { fontSize: 15 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, padding: 14, alignItems: "center" },
+  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
 });

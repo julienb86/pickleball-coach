@@ -9,6 +9,7 @@ import { AVATAR_EMOJIS } from "@/lib/avatar";
 import { useIsAdmin } from "@/lib/queries/accounts";
 import { useDeleteMyAccount, useSetAvatar } from "@/lib/queries/profile";
 import { personName } from "@/lib/queries/sessions";
+import { Club } from "@/constants/club";
 
 /** Shared by the coach and player tabs: choose a photo or an emoji avatar. */
 export function ProfileScreen() {
@@ -138,10 +139,10 @@ const styles = StyleSheet.create({
   muted: { color: "#666" },
   error: { color: "#c0392b", textAlign: "center" },
   title: { fontSize: 18, fontWeight: "700", marginTop: 16 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, padding: 14, alignItems: "center" },
+  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  secondaryButton: { borderColor: "#1a73e8", borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
-  secondaryText: { color: "#1a73e8", fontSize: 16, fontWeight: "600" },
+  secondaryButton: { borderColor: Club.red, borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
+  secondaryText: { color: Club.red, fontSize: 16, fontWeight: "600" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   emoji: {
     width: 56,
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  emojiSelected: { borderColor: "#1a73e8" },
+  emojiSelected: { borderColor: Club.red },
   emojiText: { fontSize: 28 },
   deleteLink: { alignSelf: "center", marginTop: 32, padding: 8 },
   deleteBox: {

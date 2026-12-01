@@ -2,23 +2,22 @@ import { router, type Href } from "expo-router";
 import { Pressable } from "react-native";
 
 import { Avatar } from "@/components/avatar";
+import { ClubLogo } from "@/components/club-logo";
 import { TEST_COLOR } from "@/components/test-database-badge";
+import { Club } from "@/constants/club";
 import { useAuth } from "@/hooks/use-auth";
 import { IS_TEST_DATABASE } from "@/lib/supabase";
 
-/**
- * "Coach · Julie" (first name only), or just "Coach" when the user has no name.
- * Prefixed with "TEST ·" on the test database.
- */
-export function withName(role: string, fullName: string | null | undefined): string {
-  const firstName = fullName?.trim().split(/\s+/)[0];
-  const title = firstName ? `${role} · ${firstName}` : role;
-  return IS_TEST_DATABASE ? `TEST · ${title}` : title;
-}
+/** Orange header on the test database, white with the club's red line otherwise. */
+export const headerStyle = IS_TEST_DATABASE
+  ? { backgroundColor: TEST_COLOR }
+  : { backgroundColor: "#fff", borderBottomWidth: 3, borderBottomColor: Club.red };
+export const headerTintColor = IS_TEST_DATABASE ? "#fff" : Club.black;
 
-/** Orange header on the test database, default header otherwise. */
-export const testHeaderStyle = IS_TEST_DATABASE ? { backgroundColor: TEST_COLOR } : undefined;
-export const testHeaderTintColor = IS_TEST_DATABASE ? "#fff" : undefined;
+/** The header title: the club logo alone, centered between the avatar and sign-out. */
+export function HeaderLogo() {
+  return <ClubLogo height={32} />;
+}
 
 /** The signed-in user's avatar in the header of every screen; opens their profile. */
 export function HeaderAvatar({ profileHref }: { profileHref: Href }) {

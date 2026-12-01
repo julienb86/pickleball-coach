@@ -1,14 +1,13 @@
 import { Text } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
 
-import { HeaderAvatar, testHeaderStyle, testHeaderTintColor, withName } from "@/components/header-avatar";
-import { useAuth } from "@/hooks/use-auth";
+import { HeaderAvatar, HeaderLogo, headerStyle, headerTintColor } from "@/components/header-avatar";
+import { Club } from "@/constants/club";
 import { RoleGuard } from "@/components/role-guard";
 import { SignOutButton } from "@/components/sign-out-button";
 import { useAccounts, useIsAdmin } from "@/lib/queries/accounts";
 
 export default function CoachLayout() {
-  const { profile } = useAuth();
   const { data: isAdmin } = useIsAdmin();
   const { data: accounts } = useAccounts(isAdmin === true);
   const pendingCount = accounts?.filter((a) => !a.approved).length ?? 0;
@@ -17,9 +16,11 @@ export default function CoachLayout() {
     <RoleGuard role="coach">
       <Tabs
         screenOptions={{
-          headerTitle: withName("Coach", profile?.full_name),
-          headerStyle: testHeaderStyle,
-          headerTintColor: testHeaderTintColor,
+          headerTitle: () => <HeaderLogo />,
+          headerTitleAlign: "center",
+          headerStyle,
+          headerTintColor,
+          tabBarActiveTintColor: Club.red,
           headerLeft: () => <HeaderAvatar profileHref="/(coach)/profile" />,
           headerLeftContainerStyle: { paddingLeft: 16 },
           headerRight: () => <SignOutButton />,

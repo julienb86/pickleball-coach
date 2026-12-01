@@ -12,6 +12,7 @@ import {
   useUpdateProgramItem,
   type ProgramItem,
 } from "@/lib/queries/program";
+import { Club } from "@/constants/club";
 
 /** The exercises of a session, built and edited by the session's coach. */
 export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; dateLabel: string }) {
@@ -216,14 +217,14 @@ const styles = StyleSheet.create({
   arrowDisabled: { opacity: 0.3 },
   arrowText: { fontSize: 18 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 20 },
-  link: { color: "#1a73e8", fontWeight: "600" },
+  link: { color: Club.red, fontWeight: "600" },
   addButton: {
     borderWidth: 1,
-    borderColor: "#1a73e8",
+    borderColor: Club.red,
     borderStyle: "dashed",
     borderRadius: 8,
     padding: 14,
     alignItems: "center",
   },
-  addText: { color: "#1a73e8", fontWeight: "600" },
+  addText: { color: Club.red, fontWeight: "600" },
 });
