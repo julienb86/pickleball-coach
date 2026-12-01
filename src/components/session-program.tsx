@@ -71,6 +71,41 @@ export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; da
   );
 }
 
+/** The exercises of a session, as shown to the coaches who did not lead it. */
+export function ProgramReadOnly({ sessionId }: { sessionId: string }) {
+  const program = useProgram(sessionId);
+  const items = program.data ?? [];
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>
+        Exercices réalisés{items.length > 0 ? ` : ${items.length}` : ""}
+      </Text>
+
+      {program.isPending && <ActivityIndicator />}
+      {program.isError && <Text style={styles.error}>{program.error.message}</Text>}
+      {program.isSuccess && items.length === 0 && (
+        <Text style={styles.muted}>Aucun exercice enregistré pour cette séance.</Text>
+      )}
+
+      {items.map((item, index) => {
+        const label = principleLevelLabel(item.category, item.difficulty);
+        return (
+          <View key={item.id} style={styles.card}>
+            <View style={styles.cardHeaderText}>
+              <Text style={styles.cardTitle}>
+                {index + 1}. {item.title}
+              </Text>
+              {!!label && <Text style={styles.label}>{label}</Text>}
+            </View>
+            {!!item.description && <Text style={styles.cardText}>{item.description}</Text>}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function ProgramRow({
   sessionId,
   item,

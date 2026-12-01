@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { AdminCoachPicker } from "@/components/admin-coach-picker";
 import { Avatar } from "@/components/avatar";
@@ -17,15 +18,19 @@ import {
   inactivePlayers,
   keyStats,
   openSlots,
+  recentSessions,
   regularPlayers,
   upcomingSlots,
+  type PastSession,
   type UpcomingSlot,
 } from "@/lib/dashboard";
 import { formatSessionLabel, formatShortDate, toISODate } from "@/lib/dates";
+import { PROGRAM_TITLES_KEY, useProgramTitles } from "@/lib/queries/program";
 import { personName, useCalendar, useClaimSession, type CalendarData } from "@/lib/queries/sessions";
 
 export function CoachDashboard() {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
   const today = toISODate(new Date());
   const { data, isPending, isError, error, refetch, isRefetching } = useCalendar();
 
@@ -56,12 +61,14 @@ export function CoachDashboard() {
           refreshing={isRefetching}
           onRefresh={() => {
             refetch();
+            queryClient.invalidateQueries({ queryKey: PROGRAM_TITLES_KEY });
           }}
         />
       }>
       <KeyFigures data={data} today={today} myId={profile?.id} />
       <OpenSlots data={data} today={today} />
       <UpcomingSessions data={data} today={today} myId={profile?.id} />
+      <RecentSessions data={data} today={today} myId={profile?.id} />
       <RegularPlayers data={data} today={today} />
       <PlayersToContact data={data} today={today} />
     </ScrollView>
@@ -192,6 +199,67 @@ function UpcomingRow({ item, myId }: { item: UpcomingSlot; myId: string | undefi
   );
 }
 
+function RecentSessions({ data, today, myId }: SectionProps & { myId: string | undefined }) {
+  const sessions = recentSessions(data, today);
+  const titles = useProgramTitles(sessions.map((s) => s.session.id));
+
+  return (
+    <Section title="Séances réalisées">
+      {sessions.length === 0 && <Text style={styles.muted}>Aucune séance passée pour l’instant.</Text>}
+      {titles.isError && <Text style={styles.error}>{titles.error.message}</Text>}
+      {sessions.map((item) => (
+        <RecentRow
+          key={item.session.id}
+          item={item}
+          myId={myId}
+          titles={titles.data
+            ?.filter((t) => t.session_id === item.session.id)
+            .map((t) => t.title)}
+        />
+      ))}
+      {sessions.length > 0 && (
+        <Text style={styles.muted}>Touchez une séance pour voir le détail des exercices.</Text>
+      )}
+    </Section>
+  );
+}
+
+function RecentRow({
+  item,
+  myId,
+  titles,
+}: {
+  item: PastSession;
+  myId: string | undefined;
+  /** Undefined while loading. */
+  titles: string[] | undefined;
+}) {
+  const { session, coach, presentCount } = item;
+  const label = formatSessionLabel(session.date, session.slot);
+
+  return (
+    <Pressable style={styles.row} onPress={() => openCalendarOn(session.date)} accessibilityLabel={label}>
+      {coach ? <Avatar owner={coach} size={36} /> : <View style={styles.unknownCoachDot} />}
+      <View style={styles.rowText}>
+        <Text style={styles.listItem}>{label}</Text>
+        <Text style={styles.muted}>
+          {personName(coach)}
+          {session.coach_id === myId && <Text style={styles.mine}> · vous</Text>}
+          {` · ${presentCount} présent${presentCount > 1 ? "s" : ""}`}
+        </Text>
+        {titles && (
+          <Text style={titles.length > 0 ? styles.exercises : styles.muted} numberOfLines={2}>
+            {titles.length > 0
+              ? `${titles.length} exercice${titles.length > 1 ? "s" : ""} : ${titles.join(", ")}`
+              : "Aucun exercice enregistré"}
+          </Text>
+        )}
+      </View>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
+  );
+}
+
 function RegularPlayers({ data, today }: SectionProps) {
   const players = regularPlayers(data, today);
 
@@ -278,11 +346,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   noCoachDot: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: ORANGE },
+  unknownCoachDot: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#dfe3ea" },
   noCoach: { color: ORANGE, fontWeight: "600" },
   mine: { color: GREEN, fontWeight: "600" },
   chevron: { fontSize: 24, color: "#b5bac4" },
   listItem: { fontSize: 16 },
   muted: { color: "#667" },
+  exercises: { color: "#333", marginTop: 2 },
   never: { marginTop: 4 },
   linkButton: { minHeight: 44, justifyContent: "center", alignItems: "flex-end" },
   linkText: { color: BLUE, fontSize: 16, fontWeight: "600" },

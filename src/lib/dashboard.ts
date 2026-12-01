@@ -32,6 +32,13 @@ export type KeyStats = {
 
 export type LapsedPlayer = Participation & { daysAgo: number };
 
+export type PastSession = {
+  session: CalendarSession;
+  coach: Person | undefined;
+  /** Players marked present. */
+  presentCount: number;
+};
+
 export function addDays(iso: string, days: number): string {
   const d = parseISODate(iso);
   d.setDate(d.getDate() + days);
@@ -64,6 +71,23 @@ export function openSlots(data: CalendarData, today: string, weeks = 4): Upcomin
   // At most 7 session days a week: an upper bound, cut at `end`.
   const dates = upcomingSessionDates(today, weeks * 7).filter((date) => date < end);
   return toSlots(data, dates).filter((s) => !s.session?.coach_id);
+}
+
+/** The last sessions held (led by a coach, before today), most recent first. */
+export function recentSessions(data: CalendarData, today: string, count = 5): PastSession[] {
+  const playerIds = new Set(players(data).map((p) => p.id));
+  return data.sessions
+    .filter((s) => s.coach_id && s.date < today)
+    // Same day: "20-22" sorts after "18-20", so the later slot comes first.
+    .sort((a, b) => b.date.localeCompare(a.date) || b.slot.localeCompare(a.slot))
+    .slice(0, count)
+    .map((session) => ({
+      session,
+      coach: data.people.find((p) => p.id === session.coach_id),
+      presentCount: data.presences.filter(
+        (p) => p.session_id === session.id && playerIds.has(p.player_id),
+      ).length,
+    }));
 }
 
 function players(data: CalendarData): Person[] {

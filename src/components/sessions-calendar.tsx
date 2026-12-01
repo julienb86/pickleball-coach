@@ -34,7 +34,7 @@ import {
   type CalendarData,
 } from "@/lib/queries/sessions";
 import { useAuth } from "@/hooks/use-auth";
-import { SessionProgram } from "@/components/session-program";
+import { ProgramReadOnly, SessionProgram } from "@/components/session-program";
 import { Avatar } from "@/components/avatar";
 import { AdminCoachPicker } from "@/components/admin-coach-picker";
 
@@ -314,6 +314,9 @@ function SlotDetail({
       {isMine && session && (
         <SessionProgram sessionId={session.id} dateLabel={formatSessionLabel(date, slot.key)} />
       )}
+
+      {/* Sessions held by another coach: every coach can see what was done. */}
+      {isCoach && !isMine && !isUpcoming && session && <ProgramReadOnly sessionId={session.id} />}
 
       {canMark && session && (
         <View style={styles.section}>
