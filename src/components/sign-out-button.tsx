@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Alert, Pressable, Text } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { supabase } from "@/lib/supabase";
+import { Club } from "@/constants/club";
+import { IS_TEST_DATABASE, supabase } from "@/lib/supabase";
+
+// White on the orange header of the test database.
+const signOutColor = IS_TEST_DATABASE ? "#fff" : Club.red;
 
 export function SignOutButton() {
   const queryClient = useQueryClient();
@@ -23,7 +27,7 @@ export function SignOutButton() {
 
   return (
     <Pressable onPress={handleSignOut} disabled={busy} hitSlop={12} accessibilityRole="button">
-      <Text style={{ color: "#1a73e8", fontSize: 16, fontWeight: "600", opacity: busy ? 0.5 : 1 }}>
+      <Text style={{ color: signOutColor, fontSize: 16, fontWeight: "600", opacity: busy ? 0.5 : 1 }}>
         Déconnexion
       </Text>
     </Pressable>

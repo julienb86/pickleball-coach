@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { ExerciseText } from "@/lib/queries/exercises";
+import { Club } from "@/constants/club";
 
 /** Title and instructions of an exercise, in the library or in a session. */
 export function ExerciseForm({
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   note: { color: "#666", fontSize: 13 },
   error: { color: "#c0392b" },
   actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 16 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16 },
+  button: { backgroundColor: Club.red, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16 },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#fff", fontWeight: "600" },
 });

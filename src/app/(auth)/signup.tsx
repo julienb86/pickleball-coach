@@ -3,6 +3,7 @@ import { Link, router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ClubLogo } from "@/components/club-logo";
 import { TestDatabaseBadge } from "@/components/test-database-badge";
 import { supabase } from "@/lib/supabase";
 import {
@@ -12,6 +13,7 @@ import {
   isValidEmail,
   normalizeEmail,
 } from "@/lib/validation";
+import { Club } from "@/constants/club";
 
 export default function SignupScreen() {
   const [fullName, setFullName] = useState("");
@@ -64,6 +66,7 @@ export default function SignupScreen() {
   if (checkEmail) {
     return (
       <SafeAreaView style={styles.container}>
+        <ClubLogo height={80} style={styles.logo} />
         <TestDatabaseBadge />
         <Text style={styles.title}>Vérifiez votre email</Text>
         <Text>
@@ -78,6 +81,7 @@ export default function SignupScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <ClubLogo height={80} style={styles.logo} />
       <TestDatabaseBadge />
       <Text style={styles.title}>Créer un compte</Text>
 
@@ -156,6 +160,7 @@ export default function SignupScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
+  logo: { alignSelf: "center" },
   title: { fontSize: 28, fontWeight: "700", marginBottom: 12 },
   input: {
     borderWidth: 1,
@@ -169,7 +174,7 @@ const styles = StyleSheet.create({
   ruleMet: { color: "#1e8449", fontSize: 13 },
   ruleUnmet: { color: "#888", fontSize: 13 },
   button: {
-    backgroundColor: "#1a73e8",
+    backgroundColor: Club.red,
     borderRadius: 8,
     padding: 14,
     alignItems: "center",

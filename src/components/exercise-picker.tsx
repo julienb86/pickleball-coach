@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { ExerciseBrowser } from "@/components/exercise-browser";
 import type { LibraryExercise } from "@/lib/queries/exercises";
+import { Club } from "@/constants/club";
 
 const NONE = new Set<string>();
 
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "#e2e5eb",
   },
   headerTitle: { flex: 1, fontSize: 18, fontWeight: "700" },
-  link: { color: "#1a73e8", fontWeight: "600", fontSize: 16 },
+  link: { color: Club.red, fontWeight: "600", fontSize: 16 },
   content: { padding: 16, paddingBottom: 32 },
   muted: { color: "#666" },
   error: { color: "#c0392b" },
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: "flex-start",
   },
-  rowChecked: { borderColor: "#1a73e8", backgroundColor: "#eef4fd" },
+  rowChecked: { borderColor: Club.red, backgroundColor: Club.redLight },
   box: {
     width: 24,
     height: 24,
@@ -153,13 +154,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 2,
   },
-  boxChecked: { backgroundColor: "#1a73e8", borderColor: "#1a73e8" },
+  boxChecked: { backgroundColor: Club.red, borderColor: Club.red },
   tick: { color: "#fff", fontWeight: "700" },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 16, fontWeight: "600" },
   already: { color: "#d97a00", fontSize: 13 },
   footer: { padding: 16, gap: 8, borderTopWidth: 1, borderTopColor: "#e2e5eb" },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, padding: 14, alignItems: "center" },
+  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
 });

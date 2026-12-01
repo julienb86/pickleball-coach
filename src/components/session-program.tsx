@@ -12,6 +12,7 @@ import {
   useUpdateProgramItem,
   type ProgramItem,
 } from "@/lib/queries/program";
+import { Club } from "@/constants/club";
 
 /** The exercises of a session, built and edited by the session's coach. */
 export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; dateLabel: string }) {
@@ -67,6 +68,41 @@ export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; da
           onConfirm={(exercises) => add.mutate(exercises, { onSuccess: () => setPicking(false) })}
         />
       )}
+    </View>
+  );
+}
+
+/** The exercises of a session, as shown to the coaches who did not lead it. */
+export function ProgramReadOnly({ sessionId }: { sessionId: string }) {
+  const program = useProgram(sessionId);
+  const items = program.data ?? [];
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>
+        Exercices réalisés{items.length > 0 ? ` : ${items.length}` : ""}
+      </Text>
+
+      {program.isPending && <ActivityIndicator />}
+      {program.isError && <Text style={styles.error}>{program.error.message}</Text>}
+      {program.isSuccess && items.length === 0 && (
+        <Text style={styles.muted}>Aucun exercice enregistré pour cette séance.</Text>
+      )}
+
+      {items.map((item, index) => {
+        const label = principleLevelLabel(item.category, item.difficulty);
+        return (
+          <View key={item.id} style={styles.card}>
+            <View style={styles.cardHeaderText}>
+              <Text style={styles.cardTitle}>
+                {index + 1}. {item.title}
+              </Text>
+              {!!label && <Text style={styles.label}>{label}</Text>}
+            </View>
+            {!!item.description && <Text style={styles.cardText}>{item.description}</Text>}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -181,14 +217,14 @@ const styles = StyleSheet.create({
   arrowDisabled: { opacity: 0.3 },
   arrowText: { fontSize: 18 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 20 },
-  link: { color: "#1a73e8", fontWeight: "600" },
+  link: { color: Club.red, fontWeight: "600" },
   addButton: {
     borderWidth: 1,
-    borderColor: "#1a73e8",
+    borderColor: Club.red,
     borderStyle: "dashed",
     borderRadius: 8,
     padding: 14,
     alignItems: "center",
   },
-  addText: { color: "#1a73e8", fontWeight: "600" },
+  addText: { color: Club.red, fontWeight: "600" },
 });

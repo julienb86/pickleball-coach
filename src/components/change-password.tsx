@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { isNewPasswordReady, NewPasswordFields } from "@/components/new-password-fields";
 import { supabase } from "@/lib/supabase";
 import { authErrorMessage } from "@/lib/validation";
+import { Club } from "@/constants/club";
 
 /** In the Profile tab: set a new password while signed in. */
 export function ChangePassword() {
@@ -90,8 +91,8 @@ const styles = StyleSheet.create({
   success: { color: "#1e8e3e", textAlign: "center" },
   error: { color: "#c0392b" },
   actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16 },
+  button: { backgroundColor: Club.red, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16 },
   buttonText: { color: "#fff", fontWeight: "600" },
-  secondaryButton: { borderColor: "#1a73e8", borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
-  secondaryText: { color: "#1a73e8", fontSize: 16, fontWeight: "600" },
+  secondaryButton: { borderColor: Club.red, borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
+  secondaryText: { color: Club.red, fontSize: 16, fontWeight: "600" },
 });

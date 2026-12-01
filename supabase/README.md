@@ -27,6 +27,8 @@ Dans l'éditeur SQL du projet (SQL Editor), exécuter chaque fichier en entier, 
 12. `012_wednesday_slots.sql` : séances du mercredi en 2 créneaux (18h-20h, 20h-22h) en plus du lundi.
 13. `013_demote_coach.sql` : l’admin peut repasser un coach en joueur.
 14. `014_admin_set_password.sql` : l’admin donne un mot de passe provisoire (mot de passe oublié, sans fournisseur d’email).
+15. `016_admin_assign_session.sql` : l’admin positionne, remplace ou retire le coach d’une séance à venir.
+16. `018_coaches_read_programs.sql` : tous les coachs voient les exercices des séances des autres coachs (lecture seule).
 
 La base de test démarre vide : elle ne contient pas les données de la base principale.
 

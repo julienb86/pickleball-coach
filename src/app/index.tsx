@@ -4,8 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { useAuth } from "@/hooks/use-auth";
+import { ClubLogo } from "@/components/club-logo";
 import { TestDatabaseBadge } from "@/components/test-database-badge";
 import { supabase } from "@/lib/supabase";
+import { Club } from "@/constants/club";
 
 export default function Index() {
   const { session, profile, loading } = useAuth();
@@ -27,7 +29,7 @@ export default function Index() {
   }
 
   if (profile?.role === "coach") {
-    return <Redirect href="/(coach)/today" />;
+    return <Redirect href="/(coach)/dashboard" />;
   }
 
   if (profile?.role === "player") {
@@ -42,7 +44,7 @@ export default function Index() {
         Ce compte n'a pas de profil. Déconnectez-vous, puis recréez votre compte.
       </Text>
       <Pressable
-        style={{ backgroundColor: "#1a73e8", borderRadius: 8, padding: 14 }}
+        style={{ backgroundColor: Club.red, borderRadius: 8, padding: 14 }}
         onPress={() => supabase.auth.signOut()}>
         <Text style={{ color: "#fff", fontWeight: "600" }}>Se déconnecter</Text>
       </Pressable>
@@ -62,13 +64,14 @@ function PendingApproval() {
 
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 16 }}>
+      <ClubLogo height={100} />
       <TestDatabaseBadge />
       <Text style={{ fontSize: 20, fontWeight: "700" }}>Compte en attente</Text>
       <Text style={{ textAlign: "center" }}>
         Votre compte doit être validé par l’administrateur avant de pouvoir utiliser l’application.
       </Text>
       <Pressable
-        style={{ backgroundColor: "#1a73e8", borderRadius: 8, padding: 14 }}
+        style={{ backgroundColor: Club.red, borderRadius: 8, padding: 14 }}
         onPress={checkAgain}
         disabled={checking}>
         {checking ? (

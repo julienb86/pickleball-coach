@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import type { ExerciseText, LibraryExercise } from "@/lib/queries/exercises";
 import { CALENDAR_KEY } from "@/lib/queries/sessions";
@@ -17,6 +17,15 @@ export type ProgramItem = {
 };
 
 const programKey = (sessionId: string) => ["program", sessionId];
+export const PROGRAM_TITLES_KEY = ["program-titles"];
+
+/** Refreshes a session's program and the titles shown on the dashboard. */
+function invalidatePrograms(queryClient: QueryClient, sessionId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: programKey(sessionId) }),
+    queryClient.invalidateQueries({ queryKey: PROGRAM_TITLES_KEY }),
+  ]);
+}
 
 export function useProgram(sessionId: string) {
   return useQuery({
@@ -33,12 +42,34 @@ export function useProgram(sessionId: string) {
   });
 }
 
+export type ProgramTitle = { session_id: string; title: string };
+
+/**
+ * The exercise titles of several sessions, in program order. Every coach can
+ * read them, whoever led the session (see 018).
+ */
+export function useProgramTitles(sessionIds: string[]) {
+  return useQuery({
+    queryKey: [...PROGRAM_TITLES_KEY, ...sessionIds],
+    enabled: sessionIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("session_exercises")
+        .select("session_id, title")
+        .in("session_id", sessionIds)
+        .order("position");
+      if (error) throw error;
+      return data as ProgramTitle[];
+    },
+  });
+}
+
 function useProgramMutation<T>(sessionId: string, mutationFn: (input: T, current: ProgramItem[]) => Promise<void>) {
   const queryClient = useQueryClient();
   const key = programKey(sessionId);
   return useMutation({
     mutationFn: (input: T) => mutationFn(input, queryClient.getQueryData<ProgramItem[]>(key) ?? []),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => invalidatePrograms(queryClient, sessionId),
   });
 }
 
@@ -111,7 +142,7 @@ export function useCreateSessionWithExercises() {
     onSettled: (sessionId) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: CALENDAR_KEY }),
-        sessionId && queryClient.invalidateQueries({ queryKey: programKey(sessionId) }),
+        sessionId && invalidatePrograms(queryClient, sessionId),
       ]),
   });
 }
@@ -148,6 +179,6 @@ export function useMoveProgramItem(sessionId: string) {
       );
       results.forEach(check);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => invalidatePrograms(queryClient, sessionId),
   });
 }

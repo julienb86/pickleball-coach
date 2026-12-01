@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, Vi
 
 import { useSetTemporaryPassword } from "@/lib/queries/accounts";
 import { getPasswordRules, isStrongPassword } from "@/lib/validation";
+import { Club } from "@/constants/club";
 
 const LOWER = "abcdefghijkmnopqrstuvwxyz";
 const UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -130,10 +131,10 @@ const styles = StyleSheet.create({
   muted: { color: "#666" },
   success: { color: "#1e8e3e", fontWeight: "600" },
   error: { color: "#c0392b" },
-  link: { color: "#1a73e8", fontWeight: "600" },
+  link: { color: Club.red, fontWeight: "600" },
   close: { alignSelf: "flex-end" },
   actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20 },
-  button: { backgroundColor: "#1a73e8", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 18 },
+  button: { backgroundColor: Club.red, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 18 },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#fff", fontWeight: "600" },
 });

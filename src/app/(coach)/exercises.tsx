@@ -10,6 +10,7 @@ import {
   useUpdateExercise,
   type LibraryExercise,
 } from "@/lib/queries/exercises";
+import { Club } from "@/constants/club";
 
 const SHARED_NOTE = "Modifie la bibliothèque pour tous les coachs. Les séances déjà construites ne changent pas.";
 
@@ -135,16 +136,16 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: "600" },
   cardText: { color: "#444", lineHeight: 20 },
   actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20, marginTop: 4 },
-  link: { color: "#1a73e8", fontWeight: "600" },
+  link: { color: Club.red, fontWeight: "600" },
   addButton: {
     borderWidth: 1,
-    borderColor: "#1a73e8",
+    borderColor: Club.red,
     borderStyle: "dashed",
     borderRadius: 8,
     padding: 14,
     alignItems: "center",
   },
-  addText: { color: "#1a73e8", fontWeight: "600" },
+  addText: { color: Club.red, fontWeight: "600" },
   deleteButton: { backgroundColor: "#c0392b", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
   deleteText: { color: "#fff", fontWeight: "600" },
 });

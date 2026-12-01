@@ -3,9 +3,11 @@ import { Link, router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ClubLogo } from "@/components/club-logo";
 import { TestDatabaseBadge } from "@/components/test-database-badge";
 import { supabase } from "@/lib/supabase";
 import { authErrorMessage, isValidEmail, normalizeEmail } from "@/lib/validation";
+import { Club } from "@/constants/club";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -39,6 +41,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <ClubLogo height={110} style={styles.logo} />
       <TestDatabaseBadge />
       <Text style={styles.title}>Connexion</Text>
 
@@ -83,6 +86,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: "center", padding: 24, gap: 12 },
+  logo: { alignSelf: "center", marginBottom: 8 },
   title: { fontSize: 28, fontWeight: "700", marginBottom: 12 },
   input: {
     borderWidth: 1,
@@ -92,7 +96,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    backgroundColor: "#1a73e8",
+    backgroundColor: Club.red,
     borderRadius: 8,
     padding: 14,
     alignItems: "center",
@@ -102,5 +106,5 @@ const styles = StyleSheet.create({
   error: { color: "#c0392b" },
   link: { marginTop: 16, alignSelf: "center" },
   forgot: { alignSelf: "flex-end" },
-  forgotText: { color: "#1a73e8" },
+  forgotText: { color: Club.red },
 });
