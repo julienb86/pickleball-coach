@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dinko",
     "slug": "dinko",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "dinko",
@@ -20,7 +20,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -41,9 +40,12 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "L'application accède à vos photos pour que vous puissiez choisir votre photo de profil."
+          "photosPermission": "L'application accède à vos photos et vidéos pour choisir votre photo de profil et les vidéos d'exercices à évaluer.",
+          "cameraPermission": "L'application utilise la caméra pour filmer les exercices des joueurs à évaluer.",
+          "microphonePermission": "L'application utilise le micro pendant le tournage des vidéos d'exercices."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

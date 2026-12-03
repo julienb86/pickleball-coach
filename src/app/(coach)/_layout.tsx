@@ -39,6 +39,10 @@ export default function CoachLayout() {
           options={{ title: "Exercices", tabBarIcon: () => <Text style={{ fontSize: 20 }}>📚</Text> }}
         />
         <Tabs.Screen
+          name="evaluations"
+          options={{ title: "Évaluations", tabBarIcon: () => <Text style={{ fontSize: 20 }}>🎥</Text> }}
+        />
+        <Tabs.Screen
           name="accounts"
           options={{
             title: "Comptes",

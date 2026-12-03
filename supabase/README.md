@@ -29,6 +29,41 @@ Dans l'éditeur SQL du projet (SQL Editor), exécuter chaque fichier en entier, 
 14. `014_admin_set_password.sql` : l’admin donne un mot de passe provisoire (mot de passe oublié, sans fournisseur d’email).
 15. `016_admin_assign_session.sql` : l’admin positionne, remplace ou retire le coach d’une séance à venir.
 16. `018_coaches_read_programs.sql` : tous les coachs voient les exercices des séances des autres coachs (lecture seule).
+17. `019_video_evaluations.sql` : évaluations vidéo des joueurs (tables, bucket privé `evaluation-media`, fonction `publish_evaluation`). Puis déployer la fonction `analyze-drill` (voir ci-dessous).
+18. `020_evaluate_anyone.sql` : un coach peut évaluer n'importe quel membre validé, coachs compris.
+
+## Évaluations vidéo : fonction `analyze-drill`
+
+L'analyse des vidéos tourne dans une Edge Function Supabase (`supabase/functions/analyze-drill/`), qui appelle Claude. La clé API reste sur le serveur, jamais dans l'app.
+
+Une seule fois, se connecter (ouvre le navigateur). Le CLI s'utilise via `npx`, sans installation globale :
+
+```bash
+npx supabase@latest login
+```
+
+Pour chaque projet (**test d'abord**, puis principal), depuis le dossier du projet, avec `<ref>` l'identifiant du projet : la partie avant `.supabase.co` dans `EXPO_PUBLIC_SUPABASE_URL` (`.env.development.local` pour le test, `.env` pour le principal) :
+
+```bash
+npx supabase@latest functions deploy analyze-drill --project-ref <ref>
+npx supabase@latest secrets set ANTHROPIC_API_KEY=sk-ant-... --project-ref <ref>
+```
+
+Sans `ANTHROPIC_API_KEY` (ou avec `ANALYSIS_MODE=fixture`), la fonction renvoie un **résultat fictif** gratuit, signalé dans l'app : pratique pour tester les écrans sans dépenser de crédits.
+
+Réglages facultatifs (`npx supabase@latest secrets set NOM=valeur --project-ref <ref>`), pris en compte sans nouveau build :
+
+| Secret | Défaut | Rôle |
+|---|---|---|
+| `ANALYSIS_MODE` | `claude` | `fixture` = résultat fictif, sans appel à Claude |
+| `CLAUDE_MODEL` | `claude-opus-5-5` | `claude-sonnet-5-5` coûte environ deux fois moins cher |
+| `CLAUDE_EFFORT` | `high` | `medium` : plus rapide et moins cher |
+| `MAX_FRAMES` | `96` | nombre maximum d'images envoyées (des rafales entières sont retirées au-delà) |
+
+- Coût indicatif : environ 0,50 $ par vidéo avec Opus 5.5. Le coût réel de chaque analyse s'affiche sur l'évaluation.
+- Dans la Claude Console, créer une clé dédiée à Dinko et lui fixer une limite de dépense.
+- Une Edge Function est coupée au bout de 150 s sur l'offre gratuite de Supabase (400 s sur l'offre payante). Si des analyses restent bloquées puis échouent, passer `CLAUDE_EFFORT=medium`.
+- Les journaux d'erreur sont dans Edge Functions > analyze-drill > Logs.
 
 La base de test démarre vide : elle ne contient pas les données de la base principale.
 
