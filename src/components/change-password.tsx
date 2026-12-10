@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { isNewPasswordReady, NewPasswordFields } from "@/components/new-password-fields";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 import { supabase } from "@/lib/supabase";
 import { authErrorMessage } from "@/lib/validation";
-import { Club } from "@/constants/club";
 
 /** In the Profile tab: set a new password while signed in. */
 export function ChangePassword() {
@@ -41,23 +43,23 @@ export function ChangePassword() {
 
   if (!open) {
     return (
-      <View style={styles.container}>
-        {saved && <Text style={styles.success}>Mot de passe modifié.</Text>}
-        <Pressable
-          style={styles.secondaryButton}
+      <View style={styles.closed}>
+        {saved && <Notice tone="success">Mot de passe modifié.</Notice>}
+        <Button
+          label="Changer mon mot de passe"
+          variant="secondary"
+          icon="password"
           onPress={() => {
             setSaved(false);
             setOpen(true);
-          }}>
-          <Text style={styles.secondaryText}>Changer mon mot de passe</Text>
-        </Pressable>
+          }}
+        />
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, styles.box]}>
-      <Text style={styles.title}>Nouveau mot de passe</Text>
+    <Card>
       <NewPasswordFields
         password={password}
         confirm={confirm}
@@ -65,34 +67,25 @@ export function ChangePassword() {
         onChangeConfirm={setConfirm}
         showMismatch={submitted}
       />
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Notice tone="danger">{error}</Notice>}
       <View style={styles.actions}>
-        <Pressable
+        <Button
+          label="Annuler"
+          variant="quiet"
+          size="compact"
+          disabled={busy}
           onPress={() => {
             reset();
             setOpen(false);
           }}
-          disabled={busy}
-          hitSlop={8}>
-          <Text>Annuler</Text>
-        </Pressable>
-        <Pressable style={styles.button} onPress={save} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Enregistrer</Text>}
-        </Pressable>
+        />
+        <Button label="Enregistrer le mot de passe" size="compact" loading={busy} onPress={save} />
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 10, marginTop: 24 },
-  box: { borderWidth: 1, borderColor: "#e2e5eb", borderRadius: 8, padding: 16 },
-  title: { fontSize: 18, fontWeight: "700" },
-  success: { color: "#1e8e3e", textAlign: "center" },
-  error: { color: "#c0392b" },
-  actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20 },
-  button: { backgroundColor: Club.red, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16 },
-  buttonText: { color: "#fff", fontWeight: "600" },
-  secondaryButton: { borderColor: Club.red, borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
-  secondaryText: { color: Club.red, fontSize: 16, fontWeight: "600" },
+  closed: { gap: 10 },
+  actions: { flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: 8 },
 });

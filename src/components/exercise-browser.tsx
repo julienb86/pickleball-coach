@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { AppText } from "@/components/ui/app-text";
+import { Section } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
+import { MinTouchSize, Palette, Radius } from "@/constants/theme";
 import { LEVELS, PRINCIPLES, type LevelKey, type PrincipleKey } from "@/lib/exercise-library";
 import { useLibrary, type LibraryExercise } from "@/lib/queries/exercises";
-import { Club } from "@/constants/club";
 
 export type Shelf = { principle: PrincipleKey; level: LevelKey; label: string };
 
@@ -23,52 +26,41 @@ export function ExerciseBrowser({
 
   const principleLabel = PRINCIPLES.find((p) => p.key === principle)?.label;
   const levelLabel = LEVELS.find((l) => l.key === level)?.label;
-  const exercises = (library.data ?? []).filter(
-    (e) => e.category === principle && e.difficulty === level,
-  );
+  const shelfLabel = `${principleLabel}, ${levelLabel?.toLowerCase()}`;
+  const exercises = (library.data ?? []).filter((e) => e.category === principle && e.difficulty === level);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Principes</Text>
-      <View style={styles.grid}>
-        {PRINCIPLES.map((p) => (
-          <Choice
-            key={p.key}
-            label={p.label}
-            selected={p.key === principle}
-            onPress={() => setPrinciple(p.key)}
-            style={styles.principle}
-          />
-        ))}
-      </View>
+      <Section title="Principe">
+        <View style={styles.grid}>
+          {PRINCIPLES.map((p) => (
+            <Choice
+              key={p.key}
+              label={p.label}
+              selected={p.key === principle}
+              onPress={() => setPrinciple(p.key)}
+              wide
+            />
+          ))}
+        </View>
+      </Section>
 
       {principle && (
-        <>
-          <Text style={[styles.title, styles.sectionTitle]}>Niveau</Text>
-          <View style={styles.levels}>
+        <Section title="Niveau">
+          <View style={styles.row}>
             {LEVELS.map((l) => (
-              <Choice
-                key={l.key}
-                label={l.label}
-                selected={l.key === level}
-                onPress={() => setLevel(l.key)}
-                style={styles.level}
-              />
+              <Choice key={l.key} label={l.label} selected={l.key === level} onPress={() => setLevel(l.key)} />
             ))}
           </View>
-        </>
+        </Section>
       )}
 
       {principle && level && (
-        <>
-          <Text style={[styles.title, styles.sectionTitle]}>
-            {principleLabel} · {levelLabel}
-          </Text>
-          {library.isPending && <ActivityIndicator />}
-          {library.isError && <Text style={styles.error}>{library.error.message}</Text>}
-          {library.isSuccess &&
-            children(exercises, { principle, level, label: `${principleLabel} · ${levelLabel}` })}
-        </>
+        <Section title={shelfLabel}>
+          {library.isPending && <ActivityIndicator color={Palette.inkSecondary} />}
+          {library.isError && <Notice tone="danger">{library.error.message}</Notice>}
+          {library.isSuccess && children(exercises, { principle, level, label: shelfLabel })}
+        </Section>
       )}
     </View>
   );
@@ -78,43 +70,50 @@ function Choice({
   label,
   selected,
   onPress,
-  style,
+  wide = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
-  style: object;
+  /** Two per row (principles) rather than sharing the row (levels). */
+  wide?: boolean;
 }) {
   return (
     <Pressable
-      style={[styles.choice, style, selected && styles.choiceSelected]}
+      style={({ pressed }) => [
+        styles.choice,
+        wide ? styles.wide : styles.shared,
+        selected ? styles.choiceSelected : pressed && styles.choicePressed,
+      ]}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}>
-      <Text style={selected ? styles.choiceTextSelected : styles.choiceText}>{label}</Text>
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}>
+      <AppText variant="secondary" style={[styles.choiceText, selected && styles.choiceTextSelected]}>
+        {label}
+      </AppText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
-  title: { fontSize: 20, fontWeight: "700" },
-  sectionTitle: { marginTop: 12 },
-  error: { color: "#c0392b" },
+  container: { gap: 24 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  principle: { flexBasis: "48%", flexGrow: 1 },
-  levels: { flexDirection: "row", gap: 8 },
-  level: { flex: 1 },
+  row: { flexDirection: "row", gap: 8 },
   choice: {
+    minHeight: MinTouchSize,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: Radius.control,
+    backgroundColor: Palette.surface,
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 8,
+    borderColor: Palette.line,
     alignItems: "center",
     justifyContent: "center",
   },
-  choiceSelected: { backgroundColor: Club.red, borderColor: Club.red },
-  choiceText: { color: "#333", textAlign: "center" },
-  choiceTextSelected: { color: "#fff", fontWeight: "600", textAlign: "center" },
+  wide: { flexBasis: "47%", flexGrow: 1 },
+  shared: { flex: 1 },
+  choicePressed: { backgroundColor: Palette.fill },
+  choiceSelected: { backgroundColor: Palette.accentSoft, borderColor: Palette.accent },
+  choiceText: { color: Palette.ink, fontWeight: "600", textAlign: "center" },
+  choiceTextSelected: { color: Palette.accentPressed },
 });

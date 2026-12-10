@@ -1,10 +1,12 @@
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
+import { AppText } from "@/components/ui/app-text";
+import { ListGroup, ListRow } from "@/components/ui/list";
+import { Screen, ScreenError, ScreenLoading } from "@/components/ui/screen";
 import { useAuth } from "@/hooks/use-auth";
 import { formatSessionLabel, slotsOn, toISODate } from "@/lib/dates";
 import { personName, useCalendar, type CalendarSession } from "@/lib/queries/sessions";
-import { Club } from "@/constants/club";
 
 /** How many upcoming sessions are shown under each coach. */
 const NEXT_SHOWN = 3;
@@ -15,23 +17,9 @@ export function CoachesScreen() {
   const { data, isPending, isError, error, refetch, isRefetching } = useCalendar();
   const today = toISODate(new Date());
 
-  if (isPending) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
-
+  if (isPending) return <ScreenLoading />;
   if (isError) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.error}>Impossible de charger les coachs : {error.message}</Text>
-        <Pressable style={styles.button} onPress={() => refetch()}>
-          <Text style={styles.buttonText}>Réessayer</Text>
-        </Pressable>
-      </View>
-    );
+    return <ScreenError message={`Impossible de charger les coachs : ${error.message}`} onRetry={refetch} />;
   }
 
   const coaches = data.people
@@ -39,51 +27,48 @@ export function CoachesScreen() {
     .sort((a, b) => personName(a).localeCompare(personName(b), "fr"));
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefetching}
-          onRefresh={() => {
-            refetch();
-          }}
-        />
-      }>
-      <Text style={styles.title}>
-        {coaches.length} coach{coaches.length > 1 ? "s" : ""}
-      </Text>
-      {coaches.length === 0 && <Text style={styles.muted}>Aucun coach pour l’instant.</Text>}
-
-      {coaches.map((coach) => {
-        const next = upcoming(data.sessions, coach.id, today);
-        return (
-          <View key={coach.id} style={styles.card}>
-            <Avatar owner={coach} size={56} />
-            <View style={styles.cardText}>
-              <Text style={styles.name}>
-                {personName(coach)}
-                {coach.id === myId ? " (vous)" : ""}
-              </Text>
-              {next.length === 0 ? (
-                <Text style={styles.muted}>Aucune séance prévue</Text>
-              ) : (
-                <>
-                  <Text style={styles.label}>Prochaines séances</Text>
-                  {next.slice(0, NEXT_SHOWN).map((s) => (
-                    <Text key={s.id} style={styles.session}>
-                      {formatSessionLabel(s.date, s.slot)}
-                    </Text>
-                  ))}
-                  {next.length > NEXT_SHOWN && (
-                    <Text style={styles.muted}>et {next.length - NEXT_SHOWN} autre(s)</Text>
-                  )}
-                </>
-              )}
-            </View>
-          </View>
-        );
-      })}
-    </ScrollView>
+    <Screen
+      title="Coachs"
+      description={
+        coaches.length === 0
+          ? "Aucun coach pour l’instant."
+          : `${coaches.length} coach${coaches.length > 1 ? "s" : ""} au club, avec leurs prochaines séances.`
+      }
+      refreshing={isRefetching}
+      onRefresh={refetch}>
+      <ListGroup>
+        {coaches.map((coach) => {
+          const next = upcoming(data.sessions, coach.id, today);
+          return (
+            <ListRow
+              key={coach.id}
+              title={`${personName(coach)}${coach.id === myId ? " (vous)" : ""}`}
+              leading={<Avatar owner={coach} size={48} />}
+              detail={
+                next.length === 0 ? (
+                  <AppText variant="secondary" tone="secondary">
+                    Aucune séance prévue
+                  </AppText>
+                ) : (
+                  <View>
+                    {next.slice(0, NEXT_SHOWN).map((s) => (
+                      <AppText key={s.id} variant="secondary" tone="secondary">
+                        {formatSessionLabel(s.date, s.slot)}
+                      </AppText>
+                    ))}
+                    {next.length > NEXT_SHOWN && (
+                      <AppText variant="caption" tone="secondary">
+                        et {next.length - NEXT_SHOWN} autre{next.length - NEXT_SHOWN > 1 ? "s" : ""}
+                      </AppText>
+                    )}
+                  </View>
+                )
+              }
+            />
+          );
+        })}
+      </ListGroup>
+    </Screen>
   );
 }
 
@@ -94,26 +79,3 @@ function upcoming(sessions: CalendarSession[], coachId: string, today: string): 
     .filter((s) => s.coach_id === coachId && s.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || slotIndex(a) - slotIndex(b));
 }
-
-const styles = StyleSheet.create({
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  container: { padding: 16, gap: 12 },
-  title: { fontSize: 20, fontWeight: "700" },
-  muted: { color: "#667" },
-  error: { color: "#c0392b", textAlign: "center" },
-  card: {
-    flexDirection: "row",
-    gap: 14,
-    alignItems: "flex-start",
-    borderWidth: 1,
-    borderColor: "#e2e5eb",
-    borderRadius: 12,
-    padding: 14,
-  },
-  cardText: { flex: 1, gap: 3 },
-  name: { fontSize: 17, fontWeight: "700" },
-  label: { color: "#667", fontSize: 13, marginTop: 2 },
-  session: { fontSize: 15 },
-  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-});

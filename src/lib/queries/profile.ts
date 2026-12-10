@@ -3,18 +3,12 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
 import { useAuth } from "@/hooks/use-auth";
 import { avatarPath } from "@/lib/avatar";
+import { base64ToBytes } from "@/lib/bytes";
 import { CALENDAR_KEY } from "@/lib/queries/sessions";
 import { supabase } from "@/lib/supabase";
 
 /** Big enough for a sharp avatar, small enough to load fast (about 50 KB). */
 const PHOTO_WIDTH = 400;
-
-function base64ToBytes(base64: string): Uint8Array {
-  const binary = atob(base64.replace(/^data:[^,]*,/, ""));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
 
 type AvatarChange =
   | { kind: "photo"; uri: string }

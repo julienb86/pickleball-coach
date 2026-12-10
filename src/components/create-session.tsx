@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { ExercisePicker } from "@/components/exercise-picker";
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { ListGroup, ListRow } from "@/components/ui/list";
+import { ModalScreen } from "@/components/ui/modal-screen";
+import { Notice } from "@/components/ui/notice";
+import { Palette } from "@/constants/theme";
 import { useAuth } from "@/hooks/use-auth";
 import { formatSessionLabel, slotsOn, toISODate, upcomingSessionDates } from "@/lib/dates";
 import type { LibraryExercise } from "@/lib/queries/exercises";
 import { useCreateSessionWithExercises } from "@/lib/queries/program";
 import { personName, sessionFor, useCalendar, type SlotRef } from "@/lib/queries/sessions";
-import { Club } from "@/constants/club";
 
 /** How many upcoming session days (Mondays and Wednesdays) the coach can choose from. */
 const DAYS_SHOWN = 8;
@@ -27,20 +31,17 @@ export function CreateSessionButton() {
 
   return (
     <View style={styles.container}>
-      <Pressable style={styles.button} onPress={start}>
-        <Text style={styles.buttonText}>Créer une séance avec des exercices</Text>
-      </Pressable>
+      <Button label="Créer une séance avec des exercices" icon="newSession" onPress={start} />
 
       {created && (
-        <Text style={styles.success}>
+        <Notice tone="success">
           Séance du {formatSessionLabel(created.date, created.slot)} : {created.count} exercice
           {created.count > 1 ? "s ajoutés" : " ajouté"}. Retrouvez-la dans le Calendrier.
-        </Text>
+        </Notice>
       )}
 
       {step === "exercises" && (
         <ExercisePicker
-          visible
           title="Nouvelle séance : cochez les exercices"
           initialSelected={exercises}
           confirmLabel={(count) => `Choisir la date (${count} exercice${count > 1 ? "s" : ""})`}
@@ -87,94 +88,51 @@ function DatePicker({
   const count = exercises.length;
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onBack}>
-      <SafeAreaProvider>
-        <SafeAreaView style={styles.screen}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>Choisissez la séance</Text>
-            <Pressable onPress={onBack} hitSlop={12} disabled={create.isPending}>
-              <Text style={styles.link}>Retour</Text>
-            </Pressable>
-          </View>
+    <ModalScreen title="Choisissez la séance" closeLabel="Retour" onClose={onBack} closeDisabled={create.isPending}>
+      <AppText variant="secondary" tone="secondary">
+        {count} exercice{count > 1 ? "s sélectionnés" : " sélectionné"}. Touchez une séance pour y ajouter ces
+        exercices.
+      </AppText>
 
-          <ScrollView contentContainerStyle={styles.content}>
-            <Text style={styles.muted}>
-              {count} exercice{count > 1 ? "s sélectionnés" : " sélectionné"}. Touchez une séance pour y ajouter
-              ces exercices.
-            </Text>
+      {calendar.isPending && <ActivityIndicator color={Palette.inkSecondary} />}
+      {calendar.isError && <Notice tone="danger">{calendar.error.message}</Notice>}
+      {create.isError && <Notice tone="danger">{create.error.message}</Notice>}
 
-            {calendar.isPending && <ActivityIndicator />}
-            {calendar.isError && <Text style={styles.error}>{calendar.error.message}</Text>}
-            {create.isError && <Text style={styles.error}>{create.error.message}</Text>}
+      {calendar.isSuccess && (
+        <ListGroup>
+          {refs.map(({ date, slot }) => {
+            const session = sessionFor(calendar.data, date, slot);
+            const mine = !!myId && session?.coach_id === myId;
+            const taken = !!session?.coach_id && !mine;
+            const coach = calendar.data.people.find((p) => p.id === session?.coach_id);
+            const status = mine
+              ? "Votre séance : les exercices s’ajoutent à la suite du programme"
+              : taken
+                ? `Coach : ${personName(coach)}`
+                : "Libre : vous en serez le coach";
+            const busy = create.isPending && create.variables?.date === date && create.variables?.slot === slot;
 
-            {calendar.isSuccess &&
-              refs.map(({ date, slot }) => {
-                const session = sessionFor(calendar.data, date, slot);
-                const mine = !!myId && session?.coach_id === myId;
-                const taken = !!session?.coach_id && !mine;
-                const coach = calendar.data.people.find((p) => p.id === session?.coach_id);
-                const status = mine
-                  ? "Votre séance : les exercices s’ajoutent à la suite du programme"
-                  : taken
-                    ? `Coach : ${personName(coach)}`
-                    : "Libre : vous en serez le coach";
-                const busy =
-                  create.isPending && create.variables?.date === date && create.variables?.slot === slot;
-
-                return (
-                  <Pressable
-                    key={`${date}-${slot}`}
-                    style={[styles.row, taken && styles.rowDisabled]}
-                    disabled={taken || create.isPending}
-                    onPress={() =>
-                      create.mutate({ date, slot, exercises, myId }, { onSuccess: () => onCreated({ date, slot }) })
-                    }>
-                    <View style={styles.rowText}>
-                      <Text style={styles.rowTitle}>{formatSessionLabel(date, slot)}</Text>
-                      <Text style={mine ? styles.mine : styles.muted}>{status}</Text>
-                    </View>
-                    {busy && <ActivityIndicator />}
-                  </Pressable>
-                );
-              })}
-          </ScrollView>
-        </SafeAreaView>
-      </SafeAreaProvider>
-    </Modal>
+            return (
+              <ListRow
+                key={`${date}-${slot}`}
+                title={formatSessionLabel(date, slot)}
+                subtitle={status}
+                disabled={taken}
+                trailing={busy ? <ActivityIndicator color={Palette.inkSecondary} /> : undefined}
+                // Ignored while a session is being created, without dimming the whole list.
+                onPress={() =>
+                  !create.isPending &&
+                  create.mutate({ date, slot, exercises, myId }, { onSuccess: () => onCreated({ date, slot }) })
+                }
+              />
+            );
+          })}
+        </ListGroup>
+      )}
+    </ModalScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8, marginBottom: 24 },
-  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  success: { color: "#1e8e3e" },
-  screen: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e5eb",
-  },
-  headerTitle: { fontSize: 18, fontWeight: "700" },
-  link: { color: Club.red, fontWeight: "600", fontSize: 16 },
-  content: { padding: 16, gap: 8 },
-  muted: { color: "#666" },
-  mine: { color: "#1e8e3e" },
-  error: { color: "#c0392b" },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    borderRadius: 8,
-    padding: 14,
-  },
-  rowDisabled: { opacity: 0.45 },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 16, fontWeight: "600" },
+  container: { gap: 10 },
 });

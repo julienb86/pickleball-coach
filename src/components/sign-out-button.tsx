@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Pressable, Text } from "react-native";
+import { Alert, Pressable } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { Icon } from "@/components/ui/icon";
 import { Club } from "@/constants/club";
 import { IS_TEST_DATABASE, supabase } from "@/lib/supabase";
 
@@ -26,10 +27,15 @@ export function SignOutButton() {
   }
 
   return (
-    <Pressable onPress={handleSignOut} disabled={busy} hitSlop={12} accessibilityRole="button">
-      <Text style={{ color: signOutColor, fontSize: 16, fontWeight: "600", opacity: busy ? 0.5 : 1 }}>
-        Déconnexion
-      </Text>
+    <Pressable
+      onPress={handleSignOut}
+      disabled={busy}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel="Se déconnecter"
+      accessibilityState={{ disabled: busy }}
+      style={{ opacity: busy ? 0.5 : 1 }}>
+      <Icon name="signOut" size={24} color={signOutColor} />
     </Pressable>
   );
 }

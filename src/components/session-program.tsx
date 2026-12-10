@@ -1,8 +1,14 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { ExerciseForm } from "@/components/exercise-form";
 import { ExercisePicker } from "@/components/exercise-picker";
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { Inset } from "@/components/ui/card";
+import { IconButton } from "@/components/ui/icon-button";
+import { Notice } from "@/components/ui/notice";
+import { Palette } from "@/constants/theme";
 import { principleLevelLabel } from "@/lib/exercise-library";
 import {
   useAddToProgram,
@@ -12,7 +18,6 @@ import {
   useUpdateProgramItem,
   type ProgramItem,
 } from "@/lib/queries/program";
-import { Club } from "@/constants/club";
 
 /** The exercises of a session, built and edited by the session's coach. */
 export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; dateLabel: string }) {
@@ -26,16 +31,19 @@ export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; da
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>
+      <AppText variant="bodyStrong">
         Programme{items.length > 0 ? ` : ${items.length} exercice${items.length > 1 ? "s" : ""}` : ""}
-      </Text>
+      </AppText>
 
-      {program.isPending && <ActivityIndicator />}
-      {program.isError && <Text style={styles.error}>{program.error.message}</Text>}
+      {program.isPending && <ActivityIndicator color={Palette.inkSecondary} />}
+      {program.isError && <Notice tone="danger">{program.error.message}</Notice>}
       {program.isSuccess && items.length === 0 && (
-        <Text style={styles.muted}>Aucun exercice dans cette séance.</Text>
+        <AppText variant="secondary" tone="secondary">
+          Aucun exercice dans cette séance.
+        </AppText>
       )}
 
+      {/* The program is run in this order: the numbers are the sequence. */}
       {items.map((item, index) => (
         <ProgramRow
           key={item.id}
@@ -47,16 +55,13 @@ export function SessionProgram({ sessionId, dateLabel }: { sessionId: string; da
           moving={move.isPending}
         />
       ))}
-      {move.isError && <Text style={styles.error}>{move.error.message}</Text>}
+      {move.isError && <Notice tone="danger">{move.error.message}</Notice>}
 
-      <Pressable style={styles.addButton} onPress={() => setPicking(true)}>
-        <Text style={styles.addText}>+ Ajouter des exercices</Text>
-      </Pressable>
+      <Button label="Ajouter des exercices" variant="secondary" icon="add" onPress={() => setPicking(true)} />
 
       {/* Mounted only while open, so each opening starts with nothing ticked. */}
       {picking && (
         <ExercisePicker
-          visible
           title={`Séance du ${dateLabel}`}
           alreadyInProgram={alreadyInProgram}
           pending={add.isPending}
@@ -79,30 +84,45 @@ export function ProgramReadOnly({ sessionId }: { sessionId: string }) {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>
-        Exercices réalisés{items.length > 0 ? ` : ${items.length}` : ""}
-      </Text>
+      <AppText variant="bodyStrong">Exercices réalisés{items.length > 0 ? ` : ${items.length}` : ""}</AppText>
 
-      {program.isPending && <ActivityIndicator />}
-      {program.isError && <Text style={styles.error}>{program.error.message}</Text>}
+      {program.isPending && <ActivityIndicator color={Palette.inkSecondary} />}
+      {program.isError && <Notice tone="danger">{program.error.message}</Notice>}
       {program.isSuccess && items.length === 0 && (
-        <Text style={styles.muted}>Aucun exercice enregistré pour cette séance.</Text>
+        <AppText variant="secondary" tone="secondary">
+          Aucun exercice enregistré pour cette séance.
+        </AppText>
       )}
 
-      {items.map((item, index) => {
-        const label = principleLevelLabel(item.category, item.difficulty);
-        return (
-          <View key={item.id} style={styles.card}>
-            <View style={styles.cardHeaderText}>
-              <Text style={styles.cardTitle}>
-                {index + 1}. {item.title}
-              </Text>
-              {!!label && <Text style={styles.label}>{label}</Text>}
-            </View>
-            {!!item.description && <Text style={styles.cardText}>{item.description}</Text>}
-          </View>
-        );
-      })}
+      {items.map((item, index) => (
+        <View key={item.id} style={styles.item}>
+          <ItemText item={item} index={index} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ItemText({ item, index }: { item: ProgramItem; index: number }) {
+  const label = principleLevelLabel(item.category, item.difficulty);
+  return (
+    <View style={styles.itemRow}>
+      <AppText variant="bodyStrong" tone="secondary" numeric style={styles.number}>
+        {index + 1}
+      </AppText>
+      <View style={styles.flex}>
+        <AppText variant="bodyStrong">{item.title}</AppText>
+        {!!label && (
+          <AppText variant="caption" tone="secondary">
+            {label}
+          </AppText>
+        )}
+        {!!item.description && (
+          <AppText variant="secondary" style={styles.description}>
+            {item.description}
+          </AppText>
+        )}
+      </View>
     </View>
   );
 }
@@ -125,11 +145,10 @@ function ProgramRow({
   const update = useUpdateProgramItem(sessionId);
   const remove = useRemoveProgramItem(sessionId);
   const [editing, setEditing] = useState(false);
-  const label = principleLevelLabel(item.category, item.difficulty);
 
   if (editing) {
     return (
-      <View style={styles.card}>
+      <Inset>
         <ExerciseForm
           initial={{ title: item.title, description: item.description ?? "" }}
           submitLabel="Enregistrer"
@@ -139,92 +158,42 @@ function ProgramRow({
           onCancel={() => setEditing(false)}
           onSubmit={(text) => update.mutate({ id: item.id, ...text }, { onSuccess: () => setEditing(false) })}
         />
-      </View>
+      </Inset>
     );
   }
 
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardHeaderText}>
-          <Text style={styles.cardTitle}>
-            {index + 1}. {item.title}
-          </Text>
-          {!!label && <Text style={styles.label}>{label}</Text>}
-        </View>
-        <View style={styles.arrows}>
-          <Arrow label="↑" accessibilityLabel="Monter" disabled={index === 0 || moving} onPress={() => onMove(-1)} />
-          <Arrow label="↓" accessibilityLabel="Descendre" disabled={isLast || moving} onPress={() => onMove(1)} />
-        </View>
-      </View>
-      {!!item.description && <Text style={styles.cardText}>{item.description}</Text>}
-      {remove.isError && <Text style={styles.error}>{remove.error.message}</Text>}
+    <View style={styles.item}>
+      <ItemText item={item} index={index} />
+      {remove.isError && <Notice tone="danger">{remove.error.message}</Notice>}
       <View style={styles.actions}>
-        <Pressable onPress={() => setEditing(true)} hitSlop={8}>
-          <Text style={styles.link}>Modifier</Text>
-        </Pressable>
-        <Pressable onPress={() => remove.mutate(item.id)} disabled={remove.isPending} hitSlop={8}>
-          <Text style={styles.error}>{remove.isPending ? "Retrait…" : "Retirer"}</Text>
-        </Pressable>
+        <IconButton icon="moveUp" label={`Monter ${item.title}`} disabled={index === 0 || moving} onPress={() => onMove(-1)} />
+        <IconButton icon="moveDown" label={`Descendre ${item.title}`} disabled={isLast || moving} onPress={() => onMove(1)} />
+        <View style={styles.flex} />
+        <Button label="Modifier" variant="quiet" size="compact" icon="edit" onPress={() => setEditing(true)} />
+        <Button
+          label="Retirer"
+          variant="quietDanger"
+          size="compact"
+          loading={remove.isPending}
+          onPress={() => remove.mutate(item.id)}
+        />
       </View>
     </View>
   );
 }
 
-function Arrow({
-  label,
-  accessibilityLabel,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  accessibilityLabel: string;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      style={[styles.arrow, disabled && styles.arrowDisabled]}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityLabel={accessibilityLabel}>
-      <Text style={styles.arrowText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  section: { marginTop: 8, gap: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: "700" },
-  muted: { color: "#667" },
-  error: { color: "#c0392b" },
-  card: { borderWidth: 1, borderColor: "#e0e0e0", borderRadius: 8, padding: 12, gap: 6 },
-  cardHeader: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
-  cardHeaderText: { flex: 1, gap: 2 },
-  cardTitle: { fontSize: 16, fontWeight: "600" },
-  label: { color: "#667", fontSize: 13 },
-  cardText: { color: "#444", lineHeight: 20 },
-  arrows: { flexDirection: "row", gap: 4 },
-  arrow: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#c4c9d4",
-    alignItems: "center",
-    justifyContent: "center",
+  section: { gap: 10, paddingTop: 4 },
+  item: {
+    gap: 4,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Palette.line,
   },
-  arrowDisabled: { opacity: 0.3 },
-  arrowText: { fontSize: 18 },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 20 },
-  link: { color: Club.red, fontWeight: "600" },
-  addButton: {
-    borderWidth: 1,
-    borderColor: Club.red,
-    borderStyle: "dashed",
-    borderRadius: 8,
-    padding: 14,
-    alignItems: "center",
-  },
-  addText: { color: Club.red, fontWeight: "600" },
+  itemRow: { flexDirection: "row", gap: 10 },
+  number: { width: 20 },
+  flex: { flex: 1 },
+  description: { marginTop: 4 },
+  actions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginLeft: 22 },
 });

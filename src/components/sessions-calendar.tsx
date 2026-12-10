@@ -1,19 +1,24 @@
 import { useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 
+import { AdminCoachPicker } from "@/components/admin-coach-picker";
+import { Avatar } from "@/components/avatar";
+import { ProgramReadOnly, SessionProgram } from "@/components/session-program";
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { Card, Section } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { IconButton } from "@/components/ui/icon-button";
+import { ListGroup, ListRow } from "@/components/ui/list";
+import { Notice } from "@/components/ui/notice";
+import { Screen, ScreenError, ScreenLoading } from "@/components/ui/screen";
+import { Palette } from "@/constants/theme";
+import { useAuth } from "@/hooks/use-auth";
 import {
   formatLongDate,
-  formatShortDate,
   formatSessionLabel,
+  formatShortDate,
   isSessionDay,
   monthGrid,
   monthLabel,
@@ -33,13 +38,11 @@ import {
   useSetPresence,
   type CalendarData,
 } from "@/lib/queries/sessions";
-import { useAuth } from "@/hooks/use-auth";
-import { ProgramReadOnly, SessionProgram } from "@/components/session-program";
-import { Avatar } from "@/components/avatar";
-import { AdminCoachPicker } from "@/components/admin-coach-picker";
-import { Club } from "@/constants/club";
 
 const WEEKDAY_HEADERS = ["L", "M", "M", "J", "V", "S", "D"];
+const WEEKDAY_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function SessionsCalendar() {
   const { profile } = useAuth();
@@ -71,74 +74,57 @@ export function SessionsCalendar() {
     setView({ year: d.getFullYear(), month: d.getMonth() });
   }
 
-  if (isPending) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
-
+  if (isPending) return <ScreenLoading />;
   if (isError) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.error}>Impossible de charger le calendrier : {error.message}</Text>
-        <Pressable style={styles.primaryButton} onPress={() => refetch()}>
-          <Text style={styles.primaryButtonText}>Réessayer</Text>
-        </Pressable>
-      </View>
-    );
+    return <ScreenError message={`Impossible de charger le calendrier : ${error.message}`} onRetry={refetch} />;
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefetching}
-          onRefresh={() => {
-            refetch();
-          }}
-        />
-      }>
-      <View style={styles.monthHeader}>
-        <Pressable style={styles.monthArrow} onPress={() => changeMonth(-1)} accessibilityLabel="Mois précédent">
-          <Text style={styles.monthArrowText}>‹</Text>
-        </Pressable>
-        <Text style={styles.monthTitle}>{monthLabel(view.year, view.month)}</Text>
-        <Pressable style={styles.monthArrow} onPress={() => changeMonth(1)} accessibilityLabel="Mois suivant">
-          <Text style={styles.monthArrowText}>›</Text>
-        </Pressable>
-      </View>
+    <Screen refreshing={isRefetching} onRefresh={refetch}>
+      <Card style={styles.calendar}>
+        <View style={styles.monthHeader}>
+          <IconButton icon="chevronLeft" label="Mois précédent" onPress={() => changeMonth(-1)} />
+          <AppText variant="section" accessibilityRole="header">
+            {monthLabel(view.year, view.month)}
+          </AppText>
+          <IconButton icon="chevronRight" label="Mois suivant" onPress={() => changeMonth(1)} />
+        </View>
 
-      <View style={styles.week}>
-        {WEEKDAY_HEADERS.map((label, index) => (
-          <Text key={index} style={styles.weekdayHeader}>
-            {label}
-          </Text>
-        ))}
-      </View>
-
-      {monthGrid(view.year, view.month).map((week, index) => (
-        <View key={index} style={styles.week}>
-          {week.map((date, dayIndex) => (
-            <DayCell
-              key={dayIndex}
-              date={date}
-              today={today}
-              data={data}
-              selected={date === selected}
-              onSelect={setSelected}
-            />
+        <View>
+          <View style={styles.week}>
+            {WEEKDAY_HEADERS.map((label, index) => (
+              <AppText
+                key={index}
+                variant="caption"
+                tone="secondary"
+                style={styles.weekday}
+                accessibilityLabel={WEEKDAY_NAMES[index]}>
+                {label}
+              </AppText>
+            ))}
+          </View>
+          {monthGrid(view.year, view.month).map((week, index) => (
+            <View key={index} style={styles.week}>
+              {week.map((date, dayIndex) => (
+                <DayCell
+                  key={dayIndex}
+                  date={date}
+                  today={today}
+                  data={data}
+                  selected={date === selected}
+                  onSelect={setSelected}
+                />
+              ))}
+            </View>
           ))}
         </View>
-      ))}
 
-      <View style={styles.legend}>
-        <LegendItem style={styles.dayCovered} label="Coach prévu" />
-        <LegendItem style={styles.dayOpen} label="Sans coach" />
-        <LegendItem style={styles.dayPast} label="Passée" />
-      </View>
+        <View style={styles.legend}>
+          <LegendItem style={styles.covered} label="Coach prévu" />
+          <LegendItem style={styles.open} label="Sans coach" />
+          <LegendItem style={styles.past} label="Passée" />
+        </View>
+      </Card>
 
       <DayDetail
         key={selected}
@@ -148,7 +134,7 @@ export function SessionsCalendar() {
         myId={profile?.id}
         isCoach={profile?.role === "coach"}
       />
-    </ScrollView>
+    </Screen>
   );
 }
 
@@ -170,33 +156,48 @@ function DayCell({
   const dayNumber = parseISODate(date).getDate();
   if (!isSessionDay(date)) {
     return (
-      <View style={styles.day}>
-        <Text style={styles.dayOff}>{dayNumber}</Text>
+      <View style={styles.day} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <AppText variant="secondary" style={styles.dayOff} numeric>
+          {dayNumber}
+        </AppText>
       </View>
     );
   }
 
   // Green only when every slot of the day has its coach.
   const hasCoach = slotsOn(date).every((slot) => !!sessionFor(data, date, slot.key)?.coach_id);
-  const statusStyle = date < today ? styles.dayPast : hasCoach ? styles.dayCovered : styles.dayOpen;
+  const isPast = date < today;
+  const status = isPast ? "passée" : hasCoach ? "coach prévu" : "sans coach";
 
   return (
     <Pressable
-      style={[styles.day, styles.dayBubble, statusStyle, selected && styles.daySelected]}
+      style={styles.day}
       onPress={() => onSelect(date)}
-      accessibilityLabel={formatLongDate(date)}>
-      <Text style={[styles.dayNumber, date >= today && hasCoach && styles.dayNumberLight]}>
-        {dayNumber}
-      </Text>
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${formatLongDate(date)}, ${status}`}>
+      {/* The selected day gets a dark ring around its colored bubble, so its status stays visible. */}
+      <View style={[styles.ring, selected && styles.ringSelected]}>
+        <View style={[styles.bubble, isPast ? styles.past : hasCoach ? styles.covered : styles.open]}>
+          <AppText
+            variant="bodyStrong"
+            numeric
+            style={{ color: !isPast && hasCoach ? Palette.onAccent : Palette.ink }}>
+            {dayNumber}
+          </AppText>
+        </View>
+      </View>
     </Pressable>
   );
 }
 
-function LegendItem({ style, label }: { style: object; label: string }) {
+function LegendItem({ style, label }: { style: ViewStyle; label: string }) {
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendDot, style]} />
-      <Text style={styles.legendText}>{label}</Text>
+      <AppText variant="caption" tone="secondary">
+        {label}
+      </AppText>
     </View>
   );
 }
@@ -217,22 +218,23 @@ function DayDetail({
   const slots = slotsOn(date);
 
   return (
-    <View style={styles.detail}>
-      <Text style={styles.detailTitle}>{formatLongDate(date)}</Text>
-      {slots.map((slot) => (
-        <SlotDetail
-          key={slot.key}
-          date={date}
-          slot={slot}
-          showLabel={slots.length > 1}
-          today={today}
-          data={data}
-          myId={myId}
-          isCoach={isCoach}
-        />
-      ))}
+    <>
+      <Section title={capitalize(formatLongDate(date))}>
+        {slots.map((slot) => (
+          <SlotDetail
+            key={slot.key}
+            date={date}
+            slot={slot}
+            showLabel={slots.length > 1}
+            today={today}
+            data={data}
+            myId={myId}
+            isCoach={isCoach}
+          />
+        ))}
+      </Section>
       {date >= today && <PreviousParticipants data={data} today={today} />}
-    </View>
+    </>
   );
 }
 
@@ -275,42 +277,45 @@ function SlotDetail({
   const mutationError = claim.error ?? release.error ?? setPresence.error;
 
   return (
-    <View style={[styles.slot, showLabel && styles.slotCard]}>
-      {showLabel && slot.label && <Text style={styles.slotTitle}>{slot.label}</Text>}
+    <Card>
+      {showLabel && slot.label && (
+        <AppText variant="bodyStrong" tone="accent">
+          {slot.label}
+        </AppText>
+      )}
 
-      <View style={styles.personRow}>
-        {coach && <Avatar owner={coach} size={32} />}
-        <Text style={styles.coachLine}>
-          Coach : {session?.coach_id ? personName(coach) : "aucun"}
-          {isMine ? " (vous)" : ""}
-        </Text>
+      <View style={styles.coachRow}>
+        {coach ? <Avatar owner={coach} size={40} /> : <View style={styles.noCoach} />}
+        <View style={styles.flex}>
+          <AppText variant="caption" tone="secondary">
+            Coach
+          </AppText>
+          <AppText variant="bodyStrong">
+            {session?.coach_id ? `${personName(coach)}${isMine ? " (vous)" : ""}` : "Aucun pour l’instant"}
+          </AppText>
+        </View>
       </View>
 
       {isCoach && isUpcoming && !session?.coach_id && (
-        <Pressable
-          style={styles.primaryButton}
-          disabled={claim.isPending}
-          onPress={() => claim.mutate(ref)}>
-          <Text style={styles.primaryButtonText}>
-            {showLabel ? `Me positionner sur ${slot.label}` : "Me positionner comme coach"}
-          </Text>
-        </Pressable>
+        <Button
+          label={showLabel ? `Me positionner sur ${slot.label}` : "Me positionner comme coach"}
+          loading={claim.isPending}
+          onPress={() => claim.mutate(ref)}
+        />
       )}
 
       {isUpcoming && isMine && (
-        <Pressable
-          style={styles.secondaryButton}
-          disabled={release.isPending}
-          onPress={() => release.mutate(ref)}>
-          <Text style={styles.secondaryButtonText}>
-            {showLabel ? "Me retirer de ce créneau" : "Me retirer de cette séance"}
-          </Text>
-        </Pressable>
+        <Button
+          label={showLabel ? "Me retirer de ce créneau" : "Me retirer de cette séance"}
+          variant="secondary"
+          loading={release.isPending}
+          onPress={() => release.mutate(ref)}
+        />
       )}
 
       {isCoach && isUpcoming && <AdminCoachPicker data={data} date={date} slot={slot.key} />}
 
-      {mutationError && <Text style={styles.error}>{mutationError.message}</Text>}
+      {mutationError && <Notice tone="danger">{mutationError.message}</Notice>}
 
       {isMine && session && (
         <SessionProgram sessionId={session.id} dateLabel={formatSessionLabel(date, slot.key)} />
@@ -320,28 +325,29 @@ function SlotDetail({
       {isCoach && !isMine && !isUpcoming && session && <ProgramReadOnly sessionId={session.id} />}
 
       {canMark && session && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Présents : {presentPlayers.length} / {players.length}
-          </Text>
-          {players.length === 0 && <Text style={styles.muted}>Aucun joueur inscrit pour l’instant.</Text>}
+        <View style={styles.part}>
+          <AppText variant="bodyStrong">
+            Présents : {presentPlayers.length} sur {players.length}
+          </AppText>
+          {players.length === 0 && (
+            <AppText variant="secondary" tone="secondary">
+              Aucun joueur inscrit pour l’instant.
+            </AppText>
+          )}
           <View style={styles.chips}>
             {players.map((player) => {
               const present = presentIds.has(player.id);
               return (
-                <Pressable
+                <Chip
                   key={player.id}
-                  style={[styles.chip, present && styles.chipPresent]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: present }}
+                  role="checkbox"
+                  label={personName(player)}
+                  leading={<Avatar owner={player} size={32} />}
+                  selected={present}
                   onPress={() =>
                     setPresence.mutate({ sessionId: session.id, playerId: player.id, present: !present })
-                  }>
-                  <Avatar owner={player} size={28} />
-                  <Text style={present ? styles.chipTextPresent : styles.chipText}>
-                    {personName(player)}
-                  </Text>
-                </Pressable>
+                  }
+                />
               );
             })}
           </View>
@@ -349,102 +355,77 @@ function SlotDetail({
       )}
 
       {!canMark && date < today && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Présents</Text>
+        <View style={styles.part}>
+          <AppText variant="bodyStrong">Présents</AppText>
           {presentPlayers.length === 0 ? (
-            <Text style={styles.muted}>Aucune présence enregistrée.</Text>
+            <AppText variant="secondary" tone="secondary">
+              Aucune présence enregistrée.
+            </AppText>
           ) : (
             presentPlayers.map((player) => (
-              <View key={player.id} style={styles.personRow}>
-                <Avatar owner={player} size={28} />
-                <Text style={styles.listItem}>{personName(player)}</Text>
-              </View>
+              <ListRow key={player.id} compact title={personName(player)} leading={<Avatar owner={player} size={32} />} />
             ))
           )}
         </View>
       )}
-    </View>
+    </Card>
   );
 }
 
 function PreviousParticipants({ data, today }: { data: CalendarData; today: string }) {
   const participants = participationSummary(data, today);
 
+  if (participants.length === 0) {
+    return (
+      <Section title="Joueurs déjà venus">
+        <AppText variant="secondary" tone="secondary">
+          Aucune participation enregistrée.
+        </AppText>
+      </Section>
+    );
+  }
+
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Joueurs déjà venus</Text>
-      {participants.length === 0 && <Text style={styles.muted}>Aucune participation enregistrée.</Text>}
+    <ListGroup title="Joueurs déjà venus">
       {participants.map(({ player, count, lastDate }) => (
-        <View key={player.id} style={[styles.personRow, styles.participant]}>
-          <Avatar owner={player} size={36} />
-          <View>
-            <Text style={styles.listItem}>{personName(player)}</Text>
-            <Text style={styles.muted}>
-              {count} {count > 1 ? "séances" : "séance"}, dernière le {formatShortDate(lastDate)}
-            </Text>
-          </View>
-        </View>
+        <ListRow
+          key={player.id}
+          title={personName(player)}
+          subtitle={`${count} ${count > 1 ? "séances" : "séance"}, dernière le ${formatShortDate(lastDate)}`}
+          leading={<Avatar owner={player} size={36} />}
+        />
       ))}
-    </View>
+    </ListGroup>
   );
 }
 
-const GREEN = "#1e8e5a";
-const ORANGE = "#d97a00";
-
 const styles = StyleSheet.create({
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  container: { padding: 16, gap: 4 },
-  monthHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  monthTitle: { fontSize: 20, fontWeight: "700" },
-  monthArrow: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  monthArrowText: { fontSize: 30, color: Club.red },
+  calendar: { gap: 8, paddingHorizontal: 8 },
+  monthHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   week: { flexDirection: "row" },
-  weekdayHeader: { flex: 1, textAlign: "center", color: "#667", fontWeight: "600", paddingVertical: 4 },
-  day: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", margin: 1 },
-  dayBubble: { borderRadius: 22, borderWidth: 2, borderColor: "transparent" },
-  dayOff: { color: "#b5bac4" },
-  dayNumber: { fontSize: 16, fontWeight: "700", color: "#222" },
-  dayNumberLight: { color: "#fff" },
-  dayPast: { backgroundColor: "#dfe3ea" },
-  dayCovered: { backgroundColor: GREEN },
-  dayOpen: { backgroundColor: "#fff", borderColor: ORANGE, borderWidth: 2 },
-  daySelected: { borderColor: "#111", borderWidth: 3 },
-  legend: { flexDirection: "row", justifyContent: "center", gap: 16, marginTop: 10, flexWrap: "wrap" },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 16, height: 16, borderRadius: 8 },
-  legendText: { color: "#556", fontSize: 13 },
-  detail: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: "#e2e5eb", gap: 10 },
-  detailTitle: { fontSize: 20, fontWeight: "700" },
-  slot: { gap: 10 },
-  slotCard: { borderWidth: 1, borderColor: "#e2e5eb", borderRadius: 12, padding: 12 },
-  slotTitle: { fontSize: 18, fontWeight: "700", color: Club.red },
-  coachLine: { fontSize: 16 },
-  personRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  section: { marginTop: 8, gap: 6 },
-  sectionTitle: { fontSize: 16, fontWeight: "700" },
-  listItem: { fontSize: 16 },
-  muted: { color: "#667" },
-  participant: { paddingVertical: 4 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    minHeight: 48,
-    flexDirection: "row",
+  weekday: { flex: 1, textAlign: "center", paddingVertical: 4 },
+  day: { flex: 1, height: 48, alignItems: "center", justifyContent: "center" },
+  dayOff: { color: Palette.inkTertiary },
+  ring: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: "transparent",
     alignItems: "center",
-    gap: 8,
-    paddingLeft: 10,
-    paddingRight: 16,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#c4c9d4",
     justifyContent: "center",
   },
-  chipPresent: { backgroundColor: GREEN, borderColor: GREEN },
-  chipText: { fontSize: 16, color: "#333" },
-  chipTextPresent: { fontSize: 16, color: "#fff", fontWeight: "600" },
-  primaryButton: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
-  primaryButtonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  secondaryButton: { borderColor: Club.red, borderWidth: 1, borderRadius: 8, padding: 14, alignItems: "center" },
-  secondaryButtonText: { color: Club.red, fontSize: 16, fontWeight: "600" },
-  error: { color: "#c0392b" },
+  ringSelected: { borderColor: Palette.ink },
+  bubble: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  past: { backgroundColor: Palette.fill },
+  covered: { backgroundColor: Palette.success },
+  open: { backgroundColor: Palette.surface, borderWidth: 2, borderColor: Palette.warning },
+  legend: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", gap: 16, paddingBottom: 4 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  legendDot: { width: 12, height: 12, borderRadius: 6 },
+  coachRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  noCoach: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: Palette.warning },
+  flex: { flex: 1 },
+  part: { gap: 8, paddingTop: 4 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

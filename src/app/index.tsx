@@ -41,7 +41,7 @@ export default function Index() {
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 16 }}>
       <Text style={{ fontSize: 20, fontWeight: "700" }}>Profil introuvable</Text>
       <Text style={{ textAlign: "center" }}>
-        Ce compte n'a pas de profil. Déconnectez-vous, puis recréez votre compte.
+        Ce compte n’a pas de profil. Déconnectez-vous, puis recréez votre compte.
       </Text>
       <Pressable
         style={{ backgroundColor: Club.red, borderRadius: 8, padding: 14 }}

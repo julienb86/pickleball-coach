@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { TextField } from "@/components/ui/text-field";
 import type { ExerciseText } from "@/lib/queries/exercises";
-import { Club } from "@/constants/club";
 
 /** Title and instructions of an exercise, in the library or in a session. */
 export function ExerciseForm({
@@ -25,44 +28,32 @@ export function ExerciseForm({
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const canSubmit = title.trim().length > 0 && !pending;
 
   return (
     <View style={styles.form}>
-      <TextInput style={styles.input} placeholder="Titre" value={title} onChangeText={setTitle} />
-      <TextInput
-        style={[styles.input, styles.multiline]}
-        placeholder="Consigne"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        textAlignVertical="top"
-      />
-      {note && <Text style={styles.note}>{note}</Text>}
-      {error && <Text style={styles.error}>{error.message}</Text>}
+      <TextField label="Titre" value={title} onChangeText={setTitle} />
+      <TextField label="Consigne" value={description} onChangeText={setDescription} multiline />
+      {note && (
+        <AppText variant="caption" tone="secondary">
+          {note}
+        </AppText>
+      )}
+      {error && <Notice tone="danger">{error.message}</Notice>}
       <View style={styles.actions}>
-        <Pressable onPress={onCancel} disabled={pending} hitSlop={8}>
-          <Text>Annuler</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.button, !canSubmit && styles.buttonDisabled]}
-          disabled={!canSubmit}
-          onPress={() => onSubmit({ title: title.trim(), description: description.trim() })}>
-          {pending ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{submitLabel}</Text>}
-        </Pressable>
+        <Button label="Annuler" variant="quiet" size="compact" onPress={onCancel} disabled={pending} />
+        <Button
+          label={submitLabel}
+          size="compact"
+          disabled={title.trim().length === 0}
+          loading={pending}
+          onPress={() => onSubmit({ title: title.trim(), description: description.trim() })}
+        />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 8 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12, fontSize: 16 },
-  multiline: { minHeight: 96 },
-  note: { color: "#666", fontSize: 13 },
-  error: { color: "#c0392b" },
-  actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 16 },
-  button: { backgroundColor: Club.red, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16 },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontWeight: "600" },
+  form: { gap: 12 },
+  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
 });
