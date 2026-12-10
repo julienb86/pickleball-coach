@@ -1,5 +1,9 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { AppText } from "@/components/ui/app-text";
+import { Icon } from "@/components/ui/icon";
+import { TextField } from "@/components/ui/text-field";
+import { Palette } from "@/constants/theme";
 import { getPasswordRules, isStrongPassword } from "@/lib/validation";
 
 /** True when both fields hold the same strong password. */
@@ -26,9 +30,8 @@ export function NewPasswordFields({
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.input}
-        placeholder="Nouveau mot de passe"
+      <TextField
+        label="Nouveau mot de passe"
         secureTextEntry
         autoCapitalize="none"
         autoComplete="new-password"
@@ -38,32 +41,40 @@ export function NewPasswordFields({
       />
       <View style={styles.rules}>
         {getPasswordRules(password).map((rule) => (
-          <Text key={rule.label} style={rule.met ? styles.ruleMet : styles.ruleUnmet}>
-            {rule.met ? "✓" : "•"} {rule.label}
-          </Text>
+          <View
+            key={rule.label}
+            style={styles.rule}
+            accessible
+            accessibilityLabel={`${rule.label} : ${rule.met ? "fait" : "à faire"}`}>
+            {rule.met ? (
+              <Icon name="check" size={16} color={Palette.success} />
+            ) : (
+              <View style={styles.todo} />
+            )}
+            <AppText variant="caption" tone={rule.met ? "default" : "secondary"}>
+              {rule.label}
+            </AppText>
+          </View>
         ))}
       </View>
-      <TextInput
-        style={[styles.input, mismatch && styles.inputError]}
-        placeholder="Confirmer le mot de passe"
+      <TextField
+        label="Confirmer le mot de passe"
         secureTextEntry
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
         value={confirm}
         onChangeText={onChangeConfirm}
+        error={mismatch ? "Les mots de passe ne correspondent pas." : null}
       />
-      {mismatch && <Text style={styles.error}>Les mots de passe ne correspondent pas.</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 8, padding: 12, fontSize: 16 },
-  inputError: { borderColor: "#c0392b" },
-  rules: { gap: 2, paddingHorizontal: 4 },
-  ruleMet: { color: "#1e8e3e" },
-  ruleUnmet: { color: "#667" },
-  error: { color: "#c0392b" },
+  container: { gap: 12 },
+  rules: { gap: 4 },
+  rule: { flexDirection: "row", alignItems: "center", gap: 8 },
+  // An empty circle the size of the check: the rule still to meet.
+  todo: { width: 16, height: 16, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1.5, borderColor: Palette.inkTertiary },
 });

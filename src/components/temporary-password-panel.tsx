@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { Inset } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
+import { TextField } from "@/components/ui/text-field";
 import { useSetTemporaryPassword } from "@/lib/queries/accounts";
 import { getPasswordRules, isStrongPassword } from "@/lib/validation";
-import { Club } from "@/constants/club";
 
 const LOWER = "abcdefghijkmnopqrstuvwxyz";
 const UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -41,100 +45,66 @@ export function TemporaryPasswordPanel({ userId, onClose }: { userId: string; on
 
   if (setPassword.isSuccess) {
     return (
-      <View style={styles.box}>
-        <Text style={styles.success}>Mot de passe provisoire enregistré :</Text>
-        <Text style={styles.password} selectable>
+      <Inset>
+        <Notice tone="success">Mot de passe provisoire enregistré :</Notice>
+        <AppText variant="section" style={styles.password} selectable>
           {setPassword.variables.password}
-        </Text>
-        <Text style={styles.muted}>
+        </AppText>
+        <AppText variant="secondary" tone="secondary">
           Transmettez-le à la personne : elle se connecte avec, puis le change dans l’onglet Profil.
-        </Text>
-        <Pressable onPress={onClose} hitSlop={8} style={styles.close}>
-          <Text style={styles.link}>Fermer</Text>
-        </Pressable>
-      </View>
+        </AppText>
+        <View style={styles.actions}>
+          <Button label="Fermer" variant="quiet" size="compact" onPress={onClose} />
+        </View>
+      </Inset>
     );
   }
 
   return (
-    <View style={styles.box}>
-      <Text style={styles.title}>Mot de passe provisoire</Text>
-      <TextInput
-        style={styles.input}
+    <Inset>
+      <TextField
+        label="Mot de passe provisoire"
         value={password}
         onChangeText={setPasswordText}
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
+        style={styles.input}
       />
-      <Pressable
+      <Button
+        label="Générer un autre"
+        variant="quiet"
+        size="compact"
+        icon="regenerate"
         onPress={() => setPasswordText(generatePassword())}
-        hitSlop={8}
-        style={styles.generate}
-        accessibilityRole="button">
-        <Text style={styles.link}>↻ Générer un autre</Text>
-      </Pressable>
+        style={styles.start}
+      />
       {!strong &&
         getPasswordRules(password)
           .filter((rule) => !rule.met)
           .map((rule) => (
-            <Text key={rule.label} style={styles.muted}>
-              • {rule.label}
-            </Text>
+            <AppText key={rule.label} variant="caption" tone="secondary">
+              Il manque : {rule.label.charAt(0).toLowerCase() + rule.label.slice(1)}
+            </AppText>
           ))}
-      {setPassword.isError && <Text style={styles.error}>{setPassword.error.message}</Text>}
+      {setPassword.isError && <Notice tone="danger">{setPassword.error.message}</Notice>}
       <View style={styles.actions}>
-        <Pressable onPress={onClose} disabled={setPassword.isPending} hitSlop={8}>
-          <Text>Annuler</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.button, !strong && styles.buttonDisabled]}
-          disabled={!strong || setPassword.isPending}
-          onPress={() => setPassword.mutate({ userId, password })}>
-          {setPassword.isPending ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Enregistrer</Text>
-          )}
-        </Pressable>
+        <Button label="Annuler" variant="quiet" size="compact" onPress={onClose} disabled={setPassword.isPending} />
+        <Button
+          label="Enregistrer"
+          size="compact"
+          disabled={!strong}
+          loading={setPassword.isPending}
+          onPress={() => setPassword.mutate({ userId, password })}
+        />
       </View>
-    </View>
+    </Inset>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    alignSelf: "stretch",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: "#e2e5eb",
-    borderRadius: 10,
-    padding: 14,
-    backgroundColor: "#fff",
-  },
-  title: { fontSize: 16, fontWeight: "700" },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    fontSize: 20,
-    fontFamily: MONO,
-    letterSpacing: 1,
-    textAlign: "center",
-    color: "#111",
-    backgroundColor: "#f7f8fa",
-  },
-  generate: { alignSelf: "flex-start" },
-  password: { fontSize: 22, fontWeight: "700", fontFamily: MONO, letterSpacing: 1, textAlign: "center" },
-  muted: { color: "#666" },
-  success: { color: "#1e8e3e", fontWeight: "600" },
-  error: { color: "#c0392b" },
-  link: { color: Club.red, fontWeight: "600" },
-  close: { alignSelf: "flex-end" },
-  actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20 },
-  button: { backgroundColor: Club.red, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 18 },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontWeight: "600" },
+  input: { fontFamily: MONO, fontSize: 20, letterSpacing: 1, textAlign: "center" },
+  password: { fontFamily: MONO, letterSpacing: 1, textAlign: "center" },
+  start: { alignSelf: "flex-start" },
+  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
 });

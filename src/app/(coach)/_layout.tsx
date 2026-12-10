@@ -1,10 +1,7 @@
-import { Text } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
 
-import { HeaderAvatar, HeaderLogo, headerStyle, headerTintColor } from "@/components/header-avatar";
-import { Club } from "@/constants/club";
 import { RoleGuard } from "@/components/role-guard";
-import { SignOutButton } from "@/components/sign-out-button";
+import { tabIcon, tabScreenOptions } from "@/components/tab-options";
 import { useAccounts, useIsAdmin } from "@/lib/queries/accounts";
 
 export default function CoachLayout() {
@@ -14,51 +11,22 @@ export default function CoachLayout() {
 
   return (
     <RoleGuard role="coach">
-      <Tabs
-        screenOptions={{
-          headerTitle: () => <HeaderLogo />,
-          headerTitleAlign: "center",
-          headerStyle,
-          headerTintColor,
-          tabBarActiveTintColor: Club.red,
-          headerLeft: () => <HeaderAvatar profileHref="/(coach)/profile" />,
-          headerLeftContainerStyle: { paddingLeft: 16 },
-          headerRight: () => <SignOutButton />,
-          headerRightContainerStyle: { paddingRight: 16 },
-        }}>
-        <Tabs.Screen
-          name="dashboard"
-          options={{ title: "Tableau de bord", tabBarIcon: () => <Text style={{ fontSize: 20 }}>📊</Text> }}
-        />
-        <Tabs.Screen
-          name="calendar"
-          options={{ title: "Calendrier", tabBarIcon: () => <Text style={{ fontSize: 20 }}>📅</Text> }}
-        />
-        <Tabs.Screen
-          name="exercises"
-          options={{ title: "Exercices", tabBarIcon: () => <Text style={{ fontSize: 20 }}>📚</Text> }}
-        />
-        <Tabs.Screen
-          name="evaluations"
-          options={{ title: "Évaluations", tabBarIcon: () => <Text style={{ fontSize: 20 }}>🎥</Text> }}
-        />
+      <Tabs screenOptions={tabScreenOptions("/(coach)/profile")}>
+        <Tabs.Screen name="dashboard" options={{ title: "Tableau de bord", tabBarIcon: tabIcon("dashboard") }} />
+        <Tabs.Screen name="calendar" options={{ title: "Calendrier", tabBarIcon: tabIcon("calendar") }} />
+        <Tabs.Screen name="exercises" options={{ title: "Exercices", tabBarIcon: tabIcon("exercises") }} />
+        <Tabs.Screen name="evaluations" options={{ title: "Évaluations", tabBarIcon: tabIcon("video") }} />
         <Tabs.Screen
           name="accounts"
           options={{
             title: "Comptes",
             href: isAdmin ? undefined : null,
             tabBarBadge: pendingCount > 0 ? pendingCount : undefined,
-            tabBarIcon: () => <Text style={{ fontSize: 20 }}>👥</Text>,
+            tabBarIcon: tabIcon("accounts"),
           }}
         />
-        <Tabs.Screen
-          name="coaches"
-          options={{ title: "Coachs", tabBarIcon: () => <Text style={{ fontSize: 20 }}>🧑‍🏫</Text> }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{ title: "Profil", tabBarIcon: () => <Text style={{ fontSize: 20 }}>🙂</Text> }}
-        />
+        <Tabs.Screen name="coaches" options={{ title: "Coachs", tabBarIcon: tabIcon("coach") }} />
+        <Tabs.Screen name="profile" options={{ title: "Profil", tabBarIcon: tabIcon("profile") }} />
       </Tabs>
     </RoleGuard>
   );

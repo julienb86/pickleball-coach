@@ -51,10 +51,10 @@ export function slotLabel(key: string): string | null {
   return null;
 }
 
-/** "mercredi 19 novembre 2026 · 18h-20h", or just the date for a day's only session. */
+/** "mercredi 19 novembre 2026, 18h-20h", or just the date for a day's only session. */
 export function formatSessionLabel(iso: string, slot: string): string {
   const label = slotLabel(slot);
-  return label ? `${formatLongDate(iso)} · ${label}` : formatLongDate(iso);
+  return label ? `${formatLongDate(iso)}, ${label}` : formatLongDate(iso);
 }
 
 /** The first session day on or after the given date. */

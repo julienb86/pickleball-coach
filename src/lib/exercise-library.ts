@@ -27,9 +27,10 @@ export const LEVELS = [
 export type PrincipleKey = (typeof PRINCIPLES)[number]["key"];
 export type LevelKey = (typeof LEVELS)[number]["key"];
 
-/** "Dink · Débutant", for an exercise copied into a session. */
+/** "Dink, débutant", for an exercise copied into a session. */
 export function principleLevelLabel(category: string | null, difficulty: string | null): string {
   const principle = PRINCIPLES.find((p) => p.key === category)?.label;
   const level = LEVELS.find((l) => l.key === difficulty)?.label;
-  return [principle, level].filter(Boolean).join(" · ");
+  if (principle && level) return `${principle}, ${level.toLowerCase()}`;
+  return principle ?? level ?? "";
 }

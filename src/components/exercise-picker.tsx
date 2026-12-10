@@ -1,19 +1,22 @@
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { ExerciseBrowser } from "@/components/exercise-browser";
+import { AppText } from "@/components/ui/app-text";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { ModalScreen } from "@/components/ui/modal-screen";
+import { Notice } from "@/components/ui/notice";
+import { MinTouchSize, Palette, Radius } from "@/constants/theme";
 import type { LibraryExercise } from "@/lib/queries/exercises";
-import { Club } from "@/constants/club";
 
 const NONE = new Set<string>();
 
 /**
  * Full-screen picker: tick exercises across any principles and levels, then
- * add them all at once, in the order they were ticked.
+ * add them all at once, in the order they were ticked. Mount it to open it.
  */
 export function ExercisePicker({
-  visible,
   title,
   alreadyInProgram = NONE,
   initialSelected = [],
@@ -23,7 +26,6 @@ export function ExercisePicker({
   onClose,
   onConfirm,
 }: {
-  visible: boolean;
   title: string;
   /** Library ids already in the session, flagged so they are not added twice by mistake. */
   alreadyInProgram?: Set<string>;
@@ -47,120 +49,87 @@ export function ExercisePicker({
   const count = selected.length;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      {/* A Modal is outside the app's safe area provider on some platforms. */}
-      <SafeAreaProvider>
-        <SafeAreaView style={styles.screen}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle} numberOfLines={2}>
-              {title}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={12} disabled={pending}>
-              <Text style={styles.link}>Fermer</Text>
-            </Pressable>
-          </View>
-
-          <ScrollView contentContainerStyle={styles.content}>
-            <ExerciseBrowser>
-              {(exercises) => (
-                <>
-                  {exercises.length === 0 && <Text style={styles.muted}>Aucun exercice pour l’instant.</Text>}
-                  {exercises.map((exercise) => {
-                    const checked = selected.some((e) => e.id === exercise.id);
-                    return (
-                      <Pressable
-                        key={exercise.id}
-                        style={[styles.row, checked && styles.rowChecked]}
-                        onPress={() => toggle(exercise)}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked }}>
-                        <View style={[styles.box, checked && styles.boxChecked]}>
-                          {checked && <Text style={styles.tick}>✓</Text>}
-                        </View>
-                        <View style={styles.rowText}>
-                          <Text style={styles.rowTitle}>{exercise.title}</Text>
-                          {!!exercise.description && (
-                            <Text style={styles.muted} numberOfLines={2}>
-                              {exercise.description}
-                            </Text>
-                          )}
-                          {alreadyInProgram.has(exercise.id) && (
-                            <Text style={styles.already}>Déjà dans la séance</Text>
-                          )}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </>
-              )}
-            </ExerciseBrowser>
-          </ScrollView>
-
-          <View style={styles.footer}>
-            {error && <Text style={styles.error}>{error.message}</Text>}
-            <Pressable
-              style={[styles.button, (count === 0 || pending) && styles.buttonDisabled]}
-              disabled={count === 0 || pending}
-              onPress={() => onConfirm(selected)}>
-              {pending ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>
-                  {count === 0 ? "Cochez des exercices" : confirmLabel(count)}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-        </SafeAreaView>
-      </SafeAreaProvider>
-    </Modal>
+    <ModalScreen
+      title={title}
+      onClose={onClose}
+      closeDisabled={pending}
+      footer={
+        <>
+          {error && <Notice tone="danger">{error.message}</Notice>}
+          <Button
+            label={count === 0 ? "Cochez des exercices" : confirmLabel(count)}
+            disabled={count === 0}
+            loading={pending}
+            onPress={() => onConfirm(selected)}
+          />
+        </>
+      }>
+      <ExerciseBrowser>
+        {(exercises) =>
+          exercises.length === 0 ? (
+            <AppText variant="secondary" tone="secondary">
+              Aucun exercice pour l’instant.
+            </AppText>
+          ) : (
+            <View style={styles.group}>
+              {exercises.map((exercise, index) => {
+                const checked = selected.some((e) => e.id === exercise.id);
+                return (
+                  <Pressable
+                    key={exercise.id}
+                    style={({ pressed }) => [styles.row, index > 0 && styles.divided, pressed && styles.pressed]}
+                    onPress={() => toggle(exercise)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}>
+                    <View style={[styles.box, checked && styles.boxChecked]}>
+                      {checked && <Icon name="check" size={16} color={Palette.onAccent} />}
+                    </View>
+                    <View style={styles.text}>
+                      <AppText variant="bodyStrong">{exercise.title}</AppText>
+                      {!!exercise.description && (
+                        <AppText variant="secondary" tone="secondary" numberOfLines={2}>
+                          {exercise.description}
+                        </AppText>
+                      )}
+                      {alreadyInProgram.has(exercise.id) && (
+                        <AppText variant="caption" tone="accent">
+                          Déjà dans la séance
+                        </AppText>
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )
+        }
+      </ExerciseBrowser>
+    </ModalScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#fff" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e5eb",
-  },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: "700" },
-  link: { color: Club.red, fontWeight: "600", fontSize: 16 },
-  content: { padding: 16, paddingBottom: 32 },
-  muted: { color: "#666" },
-  error: { color: "#c0392b" },
+  group: { backgroundColor: Palette.surface, borderRadius: Radius.group, overflow: "hidden" },
   row: {
     flexDirection: "row",
     gap: 12,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    borderRadius: 8,
-    padding: 12,
     alignItems: "flex-start",
+    minHeight: MinTouchSize + 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  rowChecked: { borderColor: Club.red, backgroundColor: Club.redLight },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Palette.line },
+  pressed: { backgroundColor: Palette.fill },
   box: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#999",
+    borderColor: Palette.inkTertiary,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 2,
+    marginTop: 1,
   },
-  boxChecked: { backgroundColor: Club.red, borderColor: Club.red },
-  tick: { color: "#fff", fontWeight: "700" },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 16, fontWeight: "600" },
-  already: { color: "#d97a00", fontSize: 13 },
-  footer: { padding: 16, gap: 8, borderTopWidth: 1, borderTopColor: "#e2e5eb" },
-  button: { backgroundColor: Club.red, borderRadius: 8, padding: 14, alignItems: "center" },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  boxChecked: { backgroundColor: Palette.accent, borderColor: Palette.accent },
+  text: { flex: 1, gap: 2 },
 });

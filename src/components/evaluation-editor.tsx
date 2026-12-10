@@ -286,8 +286,9 @@ export function EvaluationEditor({ evaluation }: { evaluation: Evaluation }) {
       <Pressable style={styles.secondaryButton} onPress={() => setPickerOpen(true)}>
         <Text style={styles.secondaryButtonText}>+ Ajouter depuis la bibliothèque</Text>
       </Pressable>
+      {/* Mounted only while open, so each opening starts with nothing ticked. */}
+      {pickerOpen && (
       <ExercisePicker
-        visible={pickerOpen}
         title="Exercices recommandés"
         alreadyInProgram={new Set(exercises.map(({ item }) => item.exercise_id).filter((id): id is string => !!id))}
         confirmLabel={(count) => `Ajouter ${count} exercice${count > 1 ? "s" : ""}`}
@@ -312,6 +313,7 @@ export function EvaluationEditor({ evaluation }: { evaluation: Evaluation }) {
           setPickerOpen(false);
         }}
       />
+      )}
 
       {/* ===== ACTIONS ===== */}
       <View style={styles.actions}>
