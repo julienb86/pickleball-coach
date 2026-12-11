@@ -29,7 +29,17 @@
 
 - Textes de l'interface en **français**. Code, identifiants et commentaires en **anglais**.
 - Les commentaires expliquent le pourquoi, pas le quoi.
-- Pas de tests automatisés. Avant de dire qu'une tâche est finie : `npx expo lint` et `npx tsc --noEmit`.
+- Avant de dire qu'une tâche est finie : `npx expo lint`, `npx tsc --noEmit` et `npm test`.
+
+## Tests
+
+- **Unitaires** : Jest (preset `jest-expo`) et React Native Testing Library. Fichiers `*-test.ts(x)` dans un dossier `__tests__` à côté du code testé (ex. `src/lib/__tests__/dates-test.ts`). `npm test`, `npm run test:watch`, `npm run test:coverage`.
+  - Avec RNTL 14, `render` et `fireEvent` sont asynchrones : les attendre (`await`).
+  - Tester en priorité la logique pure de `src/lib/` et les composants de `src/components/ui/`. Un test ne contacte jamais Supabase : simuler (`jest.mock`) le client ou les hooks de `src/lib/queries/`.
+- **Fonctionnels** : Playwright, sur la version web de l'app (`e2e/*.spec.ts`, config `playwright.config.ts`). `npm run e2e` démarre `expo start --web`, donc la base de **test**. Projets `mobile` (Pixel 7) et `desktop`.
+  - Première fois sur une machine : `npx playwright install chromium`.
+  - Les tests connectés lisent `E2E_COACH_EMAIL` / `E2E_COACH_PASSWORD` dans le shell (compte de la base de test, jamais committé) et sont ignorés sinon. Ils vérifient le badge « Base de test » avant de se connecter.
+  - Sélectionner les éléments par texte visible, placeholder ou rôle d'accessibilité, comme un utilisateur.
 
 ## Design de l'interface
 
