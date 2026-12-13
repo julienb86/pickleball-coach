@@ -31,6 +31,8 @@ Dans l'éditeur SQL du projet (SQL Editor), exécuter chaque fichier en entier, 
 16. `018_coaches_read_programs.sql` : tous les coachs voient les exercices des séances des autres coachs (lecture seule).
 17. `019_video_evaluations.sql` : évaluations vidéo des joueurs (tables, bucket privé `evaluation-media`, fonction `publish_evaluation`). Puis déployer la fonction `analyze-drill` (voir ci-dessous).
 18. `020_evaluate_anyone.sql` : un coach peut évaluer n'importe quel membre validé, coachs compris.
+19. `021_security_fixes.sql` : corrections de sécurité (profil modifiable seulement pour l'avatar, évaluation publiée figée, coach rétrogradé sans droits d'écriture, droits de l'API resserrés).
+20. `022_password_reset_signs_out.sql` : un mot de passe provisoire donné par l'admin déconnecte toutes les sessions ouvertes du compte.
 
 ## Évaluations vidéo : fonction `analyze-drill`
 

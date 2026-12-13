@@ -8,6 +8,7 @@ import { TestDatabaseBadge } from "@/components/test-database-badge";
 import { supabase } from "@/lib/supabase";
 import {
   authErrorMessage,
+  FULL_NAME_MAX_LENGTH,
   getPasswordRules,
   isStrongPassword,
   isValidEmail,
@@ -88,6 +89,7 @@ export default function SignupScreen() {
       <TextInput
         style={styles.input}
         placeholder="Nom complet"
+        maxLength={FULL_NAME_MAX_LENGTH}
         autoComplete="name"
         textContentType="name"
         value={fullName}

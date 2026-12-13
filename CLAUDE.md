@@ -76,7 +76,7 @@ Détails complets dans `supabase/README.md`.
 
 Changement de schéma :
 
-1. Créer un nouveau fichier `supabase/NNN_description.sql` avec le numéro suivant (le dernier est `020`). Ne jamais modifier un script déjà exécuté.
+1. Créer un nouveau fichier `supabase/NNN_description.sql` avec le numéro suivant (le dernier est `022`). Ne jamais modifier un script déjà exécuté.
 2. Y mettre les règles RLS des nouvelles tables et fonctions.
 3. Ajouter le script à la liste « Installer une base neuve » de `supabase/README.md`.
 4. Claude n'exécute pas le SQL. Rappeler à l'utilisateur de le lancer **d'abord sur la base de test**, de vérifier l'app, **puis** sur la principale.

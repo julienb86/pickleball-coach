@@ -39,8 +39,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSessionLoaded(true);
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
+      // Whatever ended the session (a button, an expired token), the next
+      // account on this device must not see this account's cached data.
+      if (event === "SIGNED_OUT") {
+        queryClient.clear();
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ["profile"] });
     });
 

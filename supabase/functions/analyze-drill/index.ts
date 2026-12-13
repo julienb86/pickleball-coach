@@ -93,22 +93,36 @@ function parseFrame(path: string): Frame | null {
   return { path, burst: Number(match[1]), frame: Number(match[2]), timeMs: Number(match[3]) };
 }
 
-/** Frames grouped by burst; whole bursts are dropped, evenly, beyond maxFrames. */
-function groupBursts(paths: string[], maxFrames: number): Frame[][] {
+/**
+ * Frames grouped by burst; whole bursts are dropped, evenly, beyond maxFrames.
+ * Only frames of this evaluation's folder count: frame_paths is written by the
+ * app and could point anywhere in the bucket.
+ */
+function groupBursts(paths: string[], folder: string, maxFrames: number): Frame[][] {
   const byBurst = new Map<number, Frame[]>();
-  for (const frame of paths.map(parseFrame)) {
+  for (const path of paths) {
+    const frame = path.startsWith(folder) ? parseFrame(path) : null;
     if (!frame) continue;
     byBurst.set(frame.burst, [...(byBurst.get(frame.burst) ?? []), frame]);
   }
+  // A single oversized burst would otherwise be sent whole: maxFrames is
+  // what bounds the cost of an analysis, so it holds whatever the input.
+  const perBurst = Math.min(maxFrames, [...byBurst.values()].reduce((max, b) => Math.max(max, b.length), 1));
   const bursts = [...byBurst.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([, frames]) => frames.sort((a, b) => a.frame - b.frame));
+    .map(([, frames]) => frames.sort((a, b) => a.frame - b.frame).slice(0, perBurst));
 
-  const perBurst = Math.max(...bursts.map((b) => b.length), 1);
   const keep = Math.max(1, Math.floor(maxFrames / perBurst));
   if (bursts.length <= keep) return bursts;
   return Array.from({ length: keep }, (_, i) => bursts[Math.floor((i * bursts.length) / keep)]);
 }
+
+function maxFramesSetting() {
+  const value = Number(Deno.env.get("MAX_FRAMES") ?? 96);
+  return Number.isInteger(value) && value > 0 ? value : 96;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function clock(ms: number) {
   const s = ms / 1000;
@@ -300,8 +314,8 @@ async function runAnalysis(supabase: SupabaseClient, evaluation: Record<string, 
   const id = evaluation.id as string;
   try {
     const drillType = evaluation.drill_type as string;
-    const maxFrames = Number(Deno.env.get("MAX_FRAMES") ?? 96);
-    const bursts = groupBursts(evaluation.frame_paths as string[], maxFrames);
+    const folder = `${evaluation.player_id}/${id}/frames/`;
+    const bursts = groupBursts(evaluation.frame_paths as string[], folder, maxFramesSetting());
     if (bursts.length === 0) throw new Error("Aucune image à analyser");
 
     const { data: catalog, error } = await supabase
@@ -388,14 +402,22 @@ Deno.serve(async (req) => {
   } catch {
     return reply(400, { error: "Requete invalide" });
   }
-  if (!body.evaluation_id) return reply(400, { error: "evaluation_id manquant" });
+  if (typeof body?.evaluation_id !== "string" || !UUID.test(body.evaluation_id)) {
+    return reply(400, { error: "evaluation_id manquant ou invalide" });
+  }
 
   const { data: evaluation, error } = await supabase
     .from("video_evaluations")
-    .select("id, status, source, drill_type, frame_paths, context_notes, video_duration_s, ai_model, updated_at")
+    .select(
+      "id, player_id, status, source, drill_type, frame_paths, context_notes, video_duration_s, ai_model, updated_at",
+    )
     .eq("id", body.evaluation_id)
     .maybeSingle();
-  if (error) return reply(500, { error: error.message });
+  // Database details stay in the logs, not in the answer.
+  if (error) {
+    console.error("analyze-drill", body.evaluation_id, error.message);
+    return reply(500, { error: "Lecture de l'evaluation impossible, reessayez" });
+  }
   if (!evaluation) return reply(404, { error: "Evaluation introuvable" });
   if (evaluation.source !== "drill" || !evaluation.drill_type) {
     return reply(400, { error: "Cette evaluation n'est pas un exercice filme" });
@@ -412,11 +434,19 @@ Deno.serve(async (req) => {
   }
   if (!evaluation.frame_paths?.length) return reply(400, { error: "Aucune image envoyee pour cette evaluation" });
 
+  // Compare-and-set on updated_at (bumped by every write): of two calls made
+  // at the same moment, only one starts a paid analysis.
   const started = await supabase
     .from("video_evaluations")
     .update({ status: "analyzing", error: null })
-    .eq("id", evaluation.id);
-  if (started.error) return reply(500, { error: started.error.message });
+    .eq("id", evaluation.id)
+    .eq("updated_at", evaluation.updated_at)
+    .select("id");
+  if (started.error) {
+    console.error("analyze-drill", evaluation.id, started.error.message);
+    return reply(500, { error: "Demarrage de l'analyse impossible, reessayez" });
+  }
+  if (started.data.length === 0) return reply(409, { error: "Analyse deja en cours" });
 
   EdgeRuntime.waitUntil(runAnalysis(supabase, evaluation));
   return reply(202, { status: "analyzing" });

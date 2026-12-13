@@ -6,6 +6,9 @@
 
 export const PASSWORD_MIN_LENGTH = 10;
 
+/** Also checked by the database (021_security_fixes.sql). */
+export const FULL_NAME_MAX_LENGTH = 100;
+
 /** Normalizes an email the way it should be sent to Supabase. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();

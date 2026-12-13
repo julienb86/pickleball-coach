@@ -39,6 +39,9 @@ yarn-error.*
 
 example
 
+# Supabase CLI state (linked project ref and organization)
+supabase/.temp/
+
 # generated native folders
 /ios
 /android
